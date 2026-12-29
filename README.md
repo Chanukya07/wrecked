@@ -23,16 +23,24 @@ Then go to http://localhost:8000. Three.js and the fonts load from a CDN, so you
 | Q, E, R, T, G, X | Magic (R wakes at level 5, T at 8, G at 15, X at 25) |
 | Z | Swap between two jobs, from level 10 |
 | F | Interact |
-| C, K, B | Status, powers, book |
+| C, K, I, B | Status, powers, gear, book |
 | Drag, mouse wheel | Look around, zoom |
 | P or Esc | Pause and settings |
 | M | Sound on or off |
 
-Phones get an on-screen stick and buttons, and a standard controller works too. Progress saves in your browser.
+Phones get an on-screen stick and buttons, and a standard controller works too. Progress saves in your browser, and the pause screen can turn it into a code to carry to another device.
 
 ## Jobs
 
 Flame, Frost, Storm, Shadow and Nature each have five skills and one gift that is always on. The longer you wait to choose, the stronger the job. At level 10 you may take a second one. There is also a reward for reaching level 10 without choosing at all.
+
+## Things to find
+
+- Rings, charms and sword stones in three rarities, and one relic from every warden
+- Crates on the shore, three old beacons, and Barnacle Jack
+- Floors that ask for more than a fight: hold out, break the seals, catch the Magpie, or rest and take a blessing
+- Five lost pages of the survivor's book
+- Hard mode, and an endless climb past floor 50
 
 ## Code
 
@@ -42,6 +50,7 @@ Flame, Frost, Storm, Shadow and Nature each have five skills and one gift that i
 | `js/scene.js`, `js/island.js` | Renderer, automatic quality, sky, island |
 | `js/ships.js`, `js/sword.js`, `js/gate.js`, `js/tower.js` | Ships, sword and shrine, gate, fifty floors |
 | `js/people.js`, `js/monsters.js`, `js/bosses.js`, `js/mobai.js` | Hero, monsters, bosses, monster behaviour |
+| `js/loot.js`, `js/quests.js` | Gear, island errands, special floors, hints |
 | `js/combat.js`, `js/skills.js`, `js/fx.js` | Movement, physics, fighting, skills and jobs, effects |
 | `js/ui.js`, `js/menu.js`, `js/audio.js`, `js/game.js` | Windows, pause and settings, generated sound and music, main loop |
 

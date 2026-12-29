@@ -8,9 +8,9 @@ const btn=(t,f,c='')=>{const b=document.createElement('button');b.textContent=t;
 /* Each stat shows what it does right now, so a point is never spent blind. */
 const STATS=[
  ['str','Strength',()=>`Sword hits for ${round(swordDmg())}`],
- ['agi','Agility',()=>`${round((.04+S.agi*.004+(hasJob('shadow')?.12:0))*100)}% critical hits, quicker feet`],
+ ['agi','Agility',()=>`${round((.04+stat.agi*.004+worn('keen')/100+(hasJob('shadow')?.12:0))*100)}% critical hits, quicker feet`],
  ['mag','Magic',()=>(S.job?`Powers hit for ${round(magicDmg())}, `:'')+`${maxMp()} mana`],
- ['def','Defense',()=>`${maxHp()} health, blocks ${round(100-6000/(60+S.def*2.4))}% of damage`]];
+ ['def','Defense',()=>`${maxHp()} health, blocks ${round(100-6000/(60+stat.def*2.4))}% of damage`]];
 /* n points into one stat; health and mana grow with their maximum */
 const uiAdd=(k,n=1)=>{n=Math.min(n,S.pts);if(n<1)return;const h=maxHp(),m=maxMp();S.pts-=n;S[k]+=n;S.hp+=maxHp()-h;S.mp+=maxMp()-m};
 const uiSpend=(k,n=1)=>{if(S.pts<1)return;uiAdd(k,n);beep(660,880,.1,'triangle',.2);save();uiStats(k)};
@@ -19,7 +19,7 @@ const uiEven=()=>{while(S.pts>0)uiAdd(STATS.map(s=>s[0]).sort((a,b)=>S[a]-S[b])[
 const uiStats=changed=>{const w=$('sys').firstElementChild,put=(q,t)=>w.querySelector(q).textContent=t,lost=document.activeElement;
  put('.hp',`${round(S.hp)} of ${maxHp()}`);put('.mp',`${round(S.mp)} of ${maxMp()}`);
  const p=w.querySelector('.pts');p.classList.toggle('none',!S.pts);p.firstElementChild.innerHTML=S.pts?`<b>${S.pts}</b> ${S.pts==1?'point':'points'} to spend`:'No points to spend. Each level brings three.';p.lastElementChild.hidden=S.pts<2;
- for(const[k,,f]of STATS){const r=w.querySelector(`.st[data-s=${k}]`);r.querySelector('small').textContent=f();r.children[1].textContent=S[k];r.children[2].disabled=!S.pts;r.children[3].style.visibility=S.pts>1?'':'hidden';if(changed==k||changed=='all'){r.classList.remove('up');void r.offsetWidth;r.classList.add('up')}}
+ for(const[k,,f]of STATS){const r=w.querySelector(`.st[data-s=${k}]`);r.querySelector('small').textContent=f();r.children[1].textContent=stat[k];r.children[2].disabled=!S.pts;r.children[3].style.visibility=S.pts>1?'':'hidden';if(changed==k||changed=='all'){r.classList.remove('up');void r.offsetWidth;r.classList.add('up')}}
  w.querySelector('.tip').hidden=!S.pts;
  if(!S.pts&&w.contains(lost)&&(lost.disabled||lost.hidden||lost.style.visibility=='hidden'))w.querySelector('.back').focus()};
 let uiHold=0;
@@ -71,7 +71,7 @@ $('skip').onclick=()=>{if(catMode!='view')say('The catalog closes, but it does n
 const awaken=()=>{if(S.sys||modal)return;chord([196,294,392]);catalog(true)};
 
 /* ---------- book, dialogue, endings ---------- */
-const readBook=(i=0,done)=>{open('book');const w=$('book').firstElementChild,[h,t]=BOOK[i],last=i==BOOK.length-1;w.innerHTML='<h2></h2><p></p><div class="row"></div>';w.children[0].textContent=h;w.children[1].textContent=t;const r=w.children[2],s=document.createElement('span');s.textContent=`Page ${i+1} of ${BOOK.length}`;
+const readBook=(i=0,done)=>{open('book');const w=$('book').firstElementChild,[h,t]=BOOK[i],last=i==bookPages()-1;w.innerHTML='<h2></h2><p></p><div class="row"></div>';w.children[0].textContent=h;w.children[1].textContent=t;const r=w.children[2],s=document.createElement('span');s.textContent=`Page ${i+1} of ${bookPages()}`;
  const n=btn(last?'Close the book':'Turn the page',()=>last?(close(),done&&done()):readBook(i+1,done),last?'':'next');if(i)r.append(btn('Back a page',()=>readBook(i-1,done),'quiet prev'));r.append(s,n);n.focus({preventScroll:true});beep(900,500,.06,'triangle',.08)};
 const endFill=(h,t,bs,kind='')=>{$('end').className='modal '+kind;const w=$('end').firstElementChild;w.innerHTML='<h2></h2><p></p><div class="row"></div>';w.children[0].textContent=h;w.children[1].textContent=t;bs.forEach(([a,f,c])=>w.children[2].append(btn(a,f,c||'')));w.querySelector('button').focus({preventScroll:true})};
 const talk=(i=0)=>{open('end');endFill('The last survivor',DYING[i],[[i<DYING.length-1?'Listen':'Take the book',()=>{if(i<DYING.length-1)return talk(i+1);close();S.book=true;save();chord([330,392,494]);buildActs();dyer.userData.head.rotation.x=.9;readBook(0,()=>toast('The gate is open','Fifty floors. One ship.'))}]],'talk')};
@@ -79,7 +79,7 @@ const endBox=(h,t,bs)=>{open('end');endFill(h,t,bs,{'You fell':'fell',Home:'home
 let sayT=0,toastT=0;
 const say=(t,d=5)=>{$('say').textContent=t;sayT=d},toast=(t,s='')=>{const e=$('toast');e.textContent=t;if(s){const m=document.createElement('small');m.textContent=s;e.append(m)}e.style.opacity=1;toastT=2.8};
 /* starting over erases a life: ask once, on the button itself */
-{let sure=false;$('fresh').addEventListener('click',e=>{if(sure)return;sure=true;e.stopImmediatePropagation();$('fresh').textContent='Erase this life and start over'},true)}
+{let sure=false;$('fresh').addEventListener('click',e=>{if(sure)return;sure=true;$('hard').hidden=false;e.stopImmediatePropagation();$('fresh').textContent='Erase this life and start over'},true)}
 
 /* ---------- HUD details ---------- */
 const UI_ICON={

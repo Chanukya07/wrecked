@@ -21,7 +21,7 @@ const fxEncase=e=>{const o=e.shell=new T.Mesh(fxShellG,fxShellM),h=fxTall(e);sce
 const stagger=(e,d,o)=>{if(e.boss||e.hp<=0||clock<(e.steady||0))return;if(clock-(e.poiseAt??-9)>2.5)e.poise=0;e.poiseAt=clock;e.poise+=d/e.max*(o.edge>1?2:1);
  if(e.poise<(e.K.slam?.6:.42))return;e.poise=0;e.steady=clock+1.8;e.st='stun';e.stun=Math.max(e.stun||0,.45);e.cd=Math.max(e.cd,.7);
  if(e.warns){for(const f of e.warns)f.l=0;e.warns=null}puff(e.x,e.g.position.y+fxTall(e),e.z,0xffe45c,6,2.5,.2,.45,1)};
-const hitMob=(e,d,o={})=>{if(e.hp<=0)return;d*=skillMul(e,o);if(o.edge&&skillBuff.blade>0)o={...o,burn:magicDmg()*.15};const crit=o.crit||random()<.04+S.agi*.004+(hasJob('shadow')?.12:0);if(crit)d*=1.8;if(curse()=='Glass')d*=1.4;d=round(d*rnd(.92,1.08));e.hp-=d;e.hit=.14;e.st=='idle'&&(e.st='chase');foe=e;foeT=4;
+const hitMob=(e,d,o={})=>{if(e.hp<=0)return;d*=skillMul(e,o)*lootMul(e,o);if(o.edge)o=lootEdge(o);if(o.edge&&skillBuff.blade>0)o={...o,burn:Math.max(o.burn||0,magicDmg()*.15)};const crit=o.crit||random()<.04+stat.agi*.004+(hasJob('shadow')?.12:0)+worn('keen')/100;if(crit)d*=1.8;if(curse()=='Glass')d*=1.4;d=round(d*rnd(.92,1.08));e.hp-=d;e.hit=.14;e.st=='idle'&&(e.st='chase');foe=e;foeT=4;
  pop(e.x,e.g.position.y+(e.K.boss?5:2)*e.s,e.z,d,crit?'#ffe45c':o.css||'#fff');puff(e.x,e.g.position.y+1.1*e.s,e.z,o.c||0xc9fff7,crit?10:5,4,.2,.35);fxHit(e,o,crit);
  if(o.push&&!e.boss){const a=atan2(e.x-P.x,e.z-P.z);e.vx+=sin(a)*o.push;e.vz+=cos(a)*o.push}
  if(o.burn){e.burn=3;e.bd=o.burn}if(o.slow)e.slow=Math.max(e.slow,o.slow);if(o.ice)e.ice=Math.max(e.ice,e.boss?o.ice*.35:o.ice);
@@ -32,7 +32,7 @@ const fxDie=e=>{const y=e.g.position.y,b=e.boss,c=b?0xffc25e:0xe05bd0,h=fxTall(e
  if(b){ring(e.x,e.z,9,c,1.2);fxPillar(e.x,e.z,c,2.2,13,1.5);fxLight(e.x,y+3,e.z,c,1.8,1.3);fxStop(.12);fxShake(.45)}};
 const die=e=>{S.kills++;fxDie(e);beep(180,50,.3,'sawtooth',.16);if(curse()=='Echo'&&!e.boss){const{x,z,dmg}=e;warn(x,z,2.8,.8);later(.8,()=>{ring(x,z,2.8,0xff4a3d);if(hypot(P.x-x,P.z-z)<2.8)hurt(dmg*.9)})}
  removeMob(e);if(foe==e)foeT=.4;S.mp=Math.min(maxMp(),S.mp+6);
- const gain=round(mobXp(e.lvl)*(e.boss?4:1)*clamp(1-(S.lvl-e.lvl-1)*.18,.25,1));addXp(gain);
+ const gain=round(mobXp(e.lvl)*(e.boss?4:1)*clamp(1-(S.lvl-e.lvl-1)*.18,.25,1)*(1+(worn('luck')+worn('compass'))/100));lootKill(e);questKill(e);addXp(gain);
  skillKill(e);if(!S.sys)later(.45,sysWake);
  if(S.mode=='tower'&&!mobs.length&&!P.dead)later(.6,floorClear)};
 /* never over a fallen body: wait until he stands again */
@@ -40,7 +40,7 @@ const sysWake=()=>{if(P.dead)later(.5,sysWake);else awaken()};
 const addXp=n=>{S.xp+=n;let up=false;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.pts+=3;up=true}
  if(up){S.hp=maxHp();S.mp=maxMp();fxLevelUp();chord([392,523,659,784]);const u=skillNews()?skillNews():S.lvl==10&&!S.book?'The gate has felt you. Someone is waiting there':'3 points to spend';toast('Level '+S.lvl,u);save()}};
 const heal=n=>{if(curse()=='Withering')n*=.5;n=round(Math.min(n,maxHp()-S.hp));if(n>0){S.hp+=n;pop(P.x,P.y+2.2,P.z,'+'+n,'#8dea8e');fxShards(P.x,P.y+.4,P.z,[0x8dea8e,0xd8ffd0],8,{v:.5,up:3,g:.5,l:.9,s:.07,from:.7,turn:1.4})}};
-const hurt=d=>{if(P.inv>0||P.dead||modal||P.rise>0)return;d*=60/(60+S.def*2.4);d*=1-Math.min(.4,S.falls*.06);if(curse()=='Glass')d*=1.4;d=round(skillGuard(Math.max(1,d*rnd(.9,1.1))));if(d<1){P.inv=.45;return}S.hp-=d;P.inv=.45;P.hurt=1;{let n=null,b=9;for(const e of mobs){const q=hypot(e.x-P.x,e.z-P.z);if(q<b){b=q;n=e}}if(n&&b>.01){P.vx+=(P.x-n.x)/b*4;P.vz+=(P.z-n.z)/b*4}}shake=calm?0:.3;pop(P.x,P.y+2.2,P.z,'-'+d,'#ff9a86');fxShards(P.x,P.y+1.1,P.z,[0xff7d5c,0xffc0a0],8,{v:5,up:3,l:.4,s:.06,len:3});beep(120,55,.18,'sawtooth',.25);
+const hurt=d=>{if(P.inv>0||P.dead||modal||P.rise>0)return;d*=60/(60+stat.def*2.4);d*=1-Math.min(S.hard?.2:.4,S.falls*(S.hard?.03:.06));if(curse()=='Glass')d*=1.4;d=round(lootGuard(skillGuard(Math.max(1,d*rnd(.9,1.1)))));if(d<1){P.inv=.45;return}S.hp-=d;P.inv=.45;P.hurt=1;{let n=null,b=9;for(const e of mobs){const q=hypot(e.x-P.x,e.z-P.z);if(q<b){b=q;n=e}}if(n&&b>.01){P.vx+=(P.x-n.x)/b*4;P.vz+=(P.z-n.z)/b*4}}shake=calm?0:.3;pop(P.x,P.y+2.2,P.z,'-'+d,'#ff9a86');fxShards(P.x,P.y+1.1,P.z,[0xff7d5c,0xffc0a0],8,{v:5,up:3,l:.4,s:.06,len:3});beep(120,55,.18,'sawtooth',.25);
  if(S.hp<=0&&skillRewind())return;
  if(S.hp<=0){S.hp=0;P.dead=true;skillOff();P.roll=P.veil=P.mx=P.mz=0;P.buf=null;S.deaths++;S.falls++;puff(P.x,P.y+1,P.z,0xff7d5c,30,4);later(1.3,()=>endBox('You fell',S.mode=='tower'?'Floor '+S.floor+' keeps its curse. You keep everything you earned.':'The tide carries you back to the wreck. You keep everything you earned.',[['Get up',respawn]]))}};
 /* each fall teaches him something: until the next floor is reached, blows weigh 6% less per fall, down to 60% */
@@ -60,7 +60,7 @@ const wantStep=dt=>{if(!P.buf)return;P.bt-=dt;const k=P.buf;
 
 /* attacks */
 const strike=()=>{if(P.dead||P.rise>0||modal)return;if(P.cd>0||P.roll>0)return want('strike',Math.max(.22,Math.min(P.roll,.34)+.05));if(!S.sword){P.cd=.5;P.sw=.25;P.ct=0;say('Bare hands will not be enough here. Follow the light inland.');return}
- const t=aim(3.4);face(t);P.combo=P.ct>0?(P.combo+1)%3:0;P.ct=.9;const big=P.combo==2;P.cd=(big?.5:.34)/(1+S.agi*.012)/(skillBuff.over>0?1.5:1);P.sw=.22;P.swm=.22;const gap=t?hypot(t.x-P.x,t.z-P.z)-t.r:0,go=t?clamp((gap-1.1)*9,0,14):2;P.vx+=sin(P.a)*go;P.vz+=cos(P.a)*go;P.mx*=.3;P.mz*=.3;slash(big);beep(big?300:480,140,.13,'triangle',.18);
+ const t=aim(3.4);face(t);P.combo=P.ct>0?(P.combo+1)%3:0;P.ct=.9;const big=P.combo==2;P.cd=(big?.5:.34)/(1+stat.agi*.012)/(skillBuff.over>0?1.5:1);P.sw=.22;P.swm=.22;const gap=t?hypot(t.x-P.x,t.z-P.z)-t.r:0,go=t?clamp((gap-1.1)*9,0,14):2;P.vx+=sin(P.a)*go;P.vz+=cos(P.a)*go;P.mx*=.3;P.mz*=.3;slash(big);beep(big?300:480,140,.13,'triangle',.18);
  let d=swordDmg()*(big?1.6:1),crit=false;if(P.veil>0){d*=1.7;crit=true;P.veil=0}
  let hit=false;for(const e of[...mobs]){const dx=e.x-P.x,dz=e.z-P.z,q=hypot(dx,dz)-e.r;if(q>(big?2.9:2.4))continue;const c=(dx*sin(P.a)+dz*cos(P.a))/(hypot(dx,dz)||1);if(c>-.1||q<.5){hit=true;hitMob(e,d,{push:big?9:4,crit,edge:big?2:1})}}
  if(hit)fxStop(big||crit?.08:.04);if(big){fxThird(hit)}};
@@ -69,7 +69,7 @@ const fxThird=hit=>later(.13,()=>{const x=P.x+sin(P.a)*1.9,z=P.z+cos(P.a)*1.9;ri
 const fxAt=(h,side=0)=>v=>(v.set(P.x+cos(P.a)*side,P.y+h,P.z-sin(P.a)*side),true);
 const fxDodge=()=>{const c=S.job&&S.job!='flame'?JOBS[S.job].c:0x9ffff0,on=f=>v=>P.roll>0&&f(v);fxGhost(c);fxTrail(on(fxAt(1.15,.22)),c,.13,.6);fxTrail(on(fxAt(.6,-.22)),0xeafffb,.1,.5);fxShards(P.x,P.y+.1,P.z,[0xe9d2a2,0xcdbba4],7,{v:3.5,up:2.4,l:.4,s:.08,a:P.a+PI,wide:.8})};
 /* the dodge cuts any swing short, and nothing can touch him until just after it ends */
-const dodge=()=>{if(P.dead||P.rise>0||modal)return;if(P.rcd>0)return want('dodge',.18);const m=wish();if(m!==null)P.a=m;P.ra=P.a;P.roll=.34;P.rcd=.75;P.sw=0;P.cd=Math.min(P.cd,.34);P.inv=Math.max(P.inv,.4);P.buf=null;fxDodge();beep(200,420,.12,'sine',.12)};
+const dodge=()=>{if(P.dead||P.rise>0||modal)return;if(P.rcd>0)return want('dodge',.18);const m=wish();if(m!==null)P.a=m;P.ra=P.a;P.roll=.34;P.rcd=.75/(1+worn('feather')/100);P.sw=0;P.cd=Math.min(P.cd,.34);P.inv=Math.max(P.inv,.4);P.buf=null;fxDodge();beep(200,420,.12,'sine',.12)};
 const jump=()=>{if(P.dead||P.rise>0||modal)return;if(P.roll>0||(P.air&&(P.jumped||P.since>MOVE.coyote)))return want('jump',.16);P.air=P.jumped=true;P.vy=MOVE.jump;P.y=Math.max(P.y,ground(P.x,P.z));P.buf=null;fxShards(P.x,P.y+.05,P.z,[0xe9d2a2,0xcdbba4],5,{v:2,up:2,l:.35,s:.07});beep(240,380,.12,'sine',.1)};
 const shoot=(o)=>shots.push(Object.assign({x:P.x+sin(P.a)*.7,y:P.y+1.1,z:P.z+cos(P.a)*.7,vx:sin(P.a)*18,vz:cos(P.a)*18,l:1.4,r:.5,mine:true},o));
 /* a pale heart, a coloured shell and a dark edge, so shots read against sand, sky and spells. Shapes and materials are shared */
@@ -84,12 +84,12 @@ const fxFireball=()=>{const g=new T.Group(),q=fxFireG.map((x,i)=>new T.Mesh(x,fx
   (x,y,z)=>{fxBlast(x,y,z,2.9,0xff5a1f,0xffe2a0,.5);fxShards(x,y,z,[0xffb25e,0xff6a2b,0x5a2418],20,{v:8,up:6,l:.7,s:.12});fxStain(x,z,2.4,0x3a1710,1.8);fxLight(x,y+1,z,0xff8a4d,1.5,.45);fxShake(.12)});return g};
 const fxIceShotG=fxKeep(merge([shift(cone(.17,.95,5),0,.4,0),shift(cone(.17,.4,5),0,-.27,0,PI)]));
 const fxIceShot=()=>{const m=new T.Mesh(fxIceShotG,fxIceM);m.rotation.order='YXZ';m.rotation.set(PI/2,P.a,0);m.scale.setScalar(1.15);scene.add(m);fxFly(m,0xbff0ff,.15,null,(x,y,z)=>{fxShards(x,y,z,[0xbff0ff,0x7fdcff,0xffffff],10,{v:5,up:4,l:.5,s:.09});fxStain(x,z,1.3,0xbff0ff,1.4)});return m};
-const spend=(k,m,cd)=>{if(P.dead||P.rise>0||modal)return false;if(P[k]>0||P.roll>0){if(P[k]<.35)want(k,Math.max(.36,P.roll+.05));return false}if(S.mp<m){say('Not enough mana.');return false}S.mp-=m;P[k]=cd;P.sw=.22;return true};
+const spend=(k,m,cd)=>{if(P.dead||P.rise>0||modal)return false;if(P[k]>0||P.roll>0){if(P[k]<.35)want(k,Math.max(.36,P.roll+.05));return false}if(worn('choir')&&k!='q')m*=.75;if(S.mp<m){say('Not enough mana.');return false}S.mp-=m;P[k]=cd;P.sw=.22;return true};
 const fxWaveM=[fxCrescent(0x7ff5e4,.55,1.35,1.5),fxCrescent(0xd6fff8,.7,1.15,1.1)];
 const fxLightWave=()=>{const g=new T.Group();fxWaveM.forEach((o,i)=>{const m=new T.Mesh(o.geometry,o.material);m.renderOrder=1;m.frustumCulled=false;m.rotation.z=i?PI/2:.28;g.add(m)});g.rotation.set(0,P.a,0);scene.add(g);const a=P.a,off=q=>v=>g.parent?(v.set(g.position.x+cos(a)*q,g.position.y+q*.28,g.position.z-sin(a)*q),true):false;let n=0;
  fxSwing({a,c:0xaef5ea,tilt:.5,follow:true});fxTrail(off(1.05),0x7ff5e4,.12,.6);fxTrail(off(-1.05),0x7ff5e4,.12,.6);
  fxWhile((dt,t)=>{if(!g.parent)return false;g.scale.setScalar(smooth(-.05,.12,t));n+=dt;if(n>.05){n=0;fxShards(g.position.x,g.position.y-.7,g.position.z,[0x9ffff0,0xeafffb],1,{v:1.5,up:2.5,l:.4,s:.06,from:.8})}});return g};
-const wave=()=>{if(!S.sword||!spend('q',9,1.3))return;face(aim(16));const m=fxLightWave();shoot({m,flat:1,r:1.1,d:swordDmg()*.7+S.mag,pierce:new Set,c:0x9ffff0});beep(700,250,.2,'triangle',.2)};
+const wave=()=>{if(!S.sword||!spend('q',9,1.3))return;face(aim(16));const m=fxLightWave();shoot({m,flat:1,r:1.1,d:swordDmg()*.7+stat.mag,pierce:new Set,c:0x9ffff0});beep(700,250,.2,'triangle',.2)};
 /* shadow: smoke folds in where you were and opens where you are */
 const fxShadowC=[0xb07bff,0x5a2f9e,0x2a1650];let fxShadowFrom=null;
 const fxShadowOut=()=>{const{x,y,z}=P;fxShadowFrom=[x,y,z];fxGhost(0x7a4bd0,.5,.6);puff(x,y+1,z,0x4a2590,16,2.2,.6,.7,-.5);fxShards(x,y+1,z,fxShadowC,12,{v:2.5,up:3.5,g:1,l:.7,s:.12,from:.4,turn:1.5});ring(x,z,1.8,0xb07bff,.45)};
@@ -99,7 +99,7 @@ const castE=()=>{if(SKILL_CAST[S.job]?.e)return castSkill('e');const J=JOBS[S.jo
  if(S.job=='frost'){const a=P.a;for(const q of[-.2,0,.2]){P.a=a+q;const m=fxIceShot();shoot({m,keep:1,d:d*.62,o:{...o,slow:3.5},c:J.c})}P.a=a;beep(1200,700,.2,'triangle',.16)}
  if(S.job=='storm'){let f={x:P.x,y:P.y+1.4,z:P.z},hit=new Set,k=0;let n=t;if(!n)bolt(f,{x:P.x+sin(P.a)*9,y:P.y+1,z:P.z+cos(P.a)*9},J.c);while(n&&k<4){const b={x:n.x,y:n.g.position.y+1.2,z:n.z};bolt(f,b,J.c);fxShards(b.x,b.y,b.z,[J.c,0xfffbe0],9,{v:7,up:4,l:.35,s:.05,len:4});ring(b.x,b.z,1.7,J.c,.4);if(!k)fxLight(b.x,b.y+1,b.z,0xffefa0,1.3,.35);hit.add(n);hitMob(n,d*(1-.15*k),o);f=b;k++;n=mobs.filter(e=>!hit.has(e)&&hypot(e.x-b.x,e.z-b.z)<9).sort((a,c)=>hypot(a.x-b.x,a.z-b.z)-hypot(c.x-b.x,c.z-b.z))[0]}beep(1500,120,.18,'sawtooth',.18)}
  if(S.job=='shadow'){fxShadowOut();if(t){const a=atan2(t.x-P.x,t.z-P.z);const to=physFree(t.x+sin(a)*(t.r+1),t.z+cos(a)*(t.r+1));if(to){P.x=to.x;P.z=to.z;P.p0=null;if(!P.air)P.y=ground(P.x,P.z)}face(t);slash(true,J.c);hitMob(t,d*1.35,{...o,crit:true});fxStop(.07)}else tryMove(sin(P.a)*6,cos(P.a)*6);P.inv=Math.max(P.inv,.4);fxShadowIn();beep(300,900,.15,'sine',.2)}
- if(S.job=='nature'){heal(maxHp()*.16+S.mag*2);area(P.x,P.z,4.6,d*.75,{...o,push:5});thorns(4.6);beep(440,880,.3,'sine',.2)}};
+ if(S.job=='nature'){heal(maxHp()*.16+stat.mag*2);area(P.x,P.z,4.6,d*.75,{...o,push:5});thorns(4.6);beep(440,880,.3,'sine',.2)}};
 const thorns=r=>{const l=[];for(let i=0;i<30;i++){const o=i%3,a=i/30*PI*2+rnd(-.08,.08),q=r*[.4,.65,.83][o];l.push({x:P.x+sin(a)*q,z:P.z+cos(a)*q,s:[.75,1.05,1.25][o]*rnd(.8,1.15),rx:cos(a)*.45,rz:-sin(a)*.45,wait:o*.09})}
  fxSpikes(l,fxThornG,fxThornM,1.05);ring(P.x,P.z,r,0x79e07a,.7);fxStain(P.x,P.z,r,0x2f7a4c,1.6);fxShards(P.x,P.y+.5,P.z,[0xffb3d1,0xfff1f5,0x9be08a,0x4fae58],26,{v:4.5,up:5.5,g:5,l:1.1,s:.1,from:1,turn:.7});puff(P.x,P.y+.6,P.z,0x8dea8e,12,2,.28,1,-1.5)};
 const fxMeteorG=[fxKeep(ico(1.05)),fxKeep(ico(1.35,1)),fxKeep(shift(cone(1.25,6.5,7),0,3.1,0))],fxMeteorM=[fxKeep(M(0x4a2018,{emissive:0x7a2408})),fxKeep(glow(0xffa53d,{transparent:true,opacity:.45,depthWrite:false})),fxKeep(glow(0xff6a2b,{transparent:true,opacity:.38,depthWrite:false}))];
@@ -173,7 +173,7 @@ const tryMove=(dx,dz)=>step(P,dx,dz);
 const physFree=(x,z,r=.4)=>{for(const q of[0,.7,1.4,2.1])for(let i=0;i<(q?8:1);i++){const X=x+sin(i*.785)*q,Z=z+cos(i*.785)*q;if(canStand(X,Z)&&physDepth(X,Z,r)<.02)return{x:X,z:Z}}return null};
 
 const physPlayer=dt=>{
- const m=P.dead||P.rise>0?null:wish(),sp=MOVE.walk*(1+S.agi*.007)*(hasJob('storm')?1.1:1)*(P.veil>0?1.25:1)*(skillBuff.over>0?1.25:1)*(curse()=='Weight'?.78:1);let moving=false;
+ const m=P.dead||P.rise>0?null:wish(),sp=MOVE.walk*(1+stat.agi*.007)*(hasJob('storm')?1.1:1)*(P.veil>0?1.25:1)*(skillBuff.over>0?1.25:1)*(curse()=='Weight'?.78:1);let moving=false;
  if(P.roll>0){const t=Math.min(P.roll,dt);P.roll-=dt;step(P,sin(P.ra)*MOVE.dash*t,cos(P.ra)*MOVE.dash*t);if(P.roll<=0){const k=m===null?.35:.9;P.mx=sin(P.ra)*sp*k;P.mz=cos(P.ra)*sp*k}}
  else{let tx=0,tz=0;
   if(m!==null){moving=true;const q=((m-P.a+PI*5)%(PI*2))-PI;if(P.sw<=0)P.a+=clamp(q,-dt*13,dt*13);const s=sp*wishPull*(P.sw>0?.45:1)*(!P.air&&P.y<-.25?.8:1);tx=sin(m)*s;tz=cos(m)*s;

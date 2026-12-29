@@ -194,7 +194,7 @@ const pose=dt=>{
  /* target pose, then fade from the pose we were in */
  const now=MAN_CLIPS[MS.clip];manLocomotion(manFree,MS.run);
  if(MS.clip=='free')manGoal.set(manFree);else if(MS.clip=='roll')manRoll(manGoal,clamp(1-P.roll/.34,0,1));
- else{manSample(now.keys,MS.t*(MS.clip.startsWith('strike')?1+S.agi*.012:1),manGoal);if(now.move&&MS.run>.001)for(let i=0;i<=MAN_LOWER;i++)manGoal[i]=lerp(manGoal[i],manFree[i],MS.run)}
+ else{manSample(now.keys,MS.t*(MS.clip.startsWith('strike')?1+stat.agi*.012:1),manGoal);if(now.move&&MS.run>.001)for(let i=0;i<=MAN_LOWER;i++)manGoal[i]=lerp(manGoal[i],manFree[i],MS.run)}
  const u=now.fade?smooth(0,now.fade,MS.t):1;for(let i=0;i<MAN_N;i++)manCur[i]=lerp(manFrom[i],manGoal[i],u);
  manApply(manCur);
  /* a flinch on top of whatever he is doing */

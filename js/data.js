@@ -68,16 +68,24 @@ const BOSSES={10:'The Rot Warden',20:'The Ember Judge',30:'The Tide Widow',40:'T
 const BOOK=[['The first page','I washed ashore as you did. I found a blade, as you did. I thought the island was a gift.'],
  ['The curses','The heart of the island is a stair of fifty floors, and every floor carries a curse. Read the curse before you fight. It is the curse that kills you, not the monsters.'],
  ['The wardens','Something greater waits on every tenth floor. When the ground glows, move. I learned that on the tenth, and paid for it on the thirtieth.'],
- ['The last page','On the fiftieth floor sits the Drowned King. Behind him there is a ship, whole and rigged, the only way off this island. I saw its sails once. Take it home for both of us.']];
+ ['The last page','On the fiftieth floor sits the Drowned King. Behind him there is a ship, whole and rigged, the only way off this island. I saw its sails once. Take it home for both of us.'],
+ /* the rest of the book is scattered: each warden carries a page */
+ ['A page from the Rot Warden','Under the moss he wore a captain’s coat. They all came here by sea. The wardens are not monsters. They are the ones who climbed, and stopped.'],
+ ['A page from the Ember Judge','She asked what I would give to go home. Anything, I said. That is how it takes you. When she asks you, keep something back.'],
+ ['A page from the Tide Widow','She waits for a man whose ship I have seen. It is the one behind the King. I did not have the heart to tell her who sits in front of it.'],
+ ['A page from the Bone Choir','They sing names, all night, in the order we were wrecked. Mine was near the end. Listen, and you will hear yours.'],
+ ['A page from the King','He was the first of us. He built the stair to reach his ship, sat down to rest, and never stood up again. Whatever you do, do not sit down.']];
+/* pages he owns: four from the survivor, one from each warden he has beaten */
+const bookPages=()=>4+Math.min(5,floor(((S.best||1)-1)/10));
 const DYING=['“You carry a sword… so it found another one of us.”','“I climbed for years. The heart of this island is cursed, all fifty floors of it.”','“There is a ship. Behind the King, on the last floor. It still floats.”','“Take my book. It is everything I learned. Go… home.”'];
 
 /* ---------- state ---------- */
 const KEY='wrecked-save-1';
-const fresh=()=>({lvl:1,xp:0,pts:3,str:5,agi:5,mag:5,def:5,hp:100,mp:50,sword:false,job:null,rank:1,rankName:'',job2:null,rank2:1,rankName2:'',asked:false,hinted:false,sys:false,book:false,mode:'island',floor:0,best:0,falls:0,kills:0,deaths:0,won:false,time:0});
+const fresh=()=>({lvl:1,xp:0,pts:3,str:5,agi:5,mag:5,def:5,hp:100,mp:50,sword:false,job:null,rank:1,rankName:'',job2:null,rank2:1,rankName2:'',asked:false,hinted:false,sys:false,book:false,mode:'island',floor:0,best:0,falls:0,kills:0,deaths:0,won:false,time:0,hard:false,gear:{},bag:[],bless:'',qc:0,qb:0,ql:false,tips:0});
 let S=fresh(),saved=null;
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.lvl?s:null}catch(e){return null}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const maxHp=()=>100+(S.lvl-1)*12+(S.def-5)*6,maxMp=()=>50+(S.lvl-1)*4+(S.mag-5)*5;
+const maxHp=()=>100+(S.lvl-1)*12+(stat.def-5)*6,maxMp=()=>50+(S.lvl-1)*4+(stat.mag-5)*5;
 const mobXp=l=>12+8*l,need=l=>round(mobXp(l)*(l<10?5+l*.8:5));
-const swordDmg=()=>10+S.str*1.6+S.lvl*1.5,magicDmg=()=>(12+S.mag*2.2+S.lvl*2)*S.rank;
+const swordDmg=()=>10+stat.str*1.6+S.lvl*1.5,magicDmg=()=>(12+stat.mag*2.2+S.lvl*2)*S.rank;
 const curse=()=>S.mode=='tower'?CURSES[(S.floor-1)%6][0]:'';

@@ -175,7 +175,8 @@ const isleGreen=(low)=>{const m=new T.MeshLambertMaterial({vertexColors:true,sid
 const isleTreeM=isleGreen(0),isleLowM=isleGreen(1),isleStoneM=new T.MeshLambertMaterial({vertexColors:true});
 
 /* places the scatter must leave free: [x, z, radius] */
-const isleKeep=[[24,33,8.5],[islePath(18),18,5.5],[-15,-15,4.5],[17,81,5.5],[-14,30,5],[13,-14,4]];
+/* clearings: ruins, the stream's pool, and the errands of quests.js (crates, beacons, Barnacle Jack's den) */
+const isleKeep=[[-45,89.4,6],[36.4,88.6,6],[60,70,6],[-48,30,9.5],[45,22.7,9.5],[-30,-8,9.5],[42.2,-14.7,13],[24,33,8.5],[islePath(18),18,5.5],[-15,-15,4.5],[17,81,5.5],[-14,30,5],[13,-14,4]];
 /* nothing tall here: the title's view of the wreck, and the line of sight from START to the sword */
 const isleView=(x,z)=>(z>71&&z<99&&x>-25&&x<17)||(z>56&&z<=71&&abs(x-lerp(SWORD.x,START.x,(z-58)/34))<7.5);
 const isleWet=(x,z,r=0)=>{const d=isleBrookD(x,z);return isleBrookT<.97&&d<isleBrookW(isleBrookT)+1.6+r};

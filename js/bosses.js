@@ -211,7 +211,7 @@ const bossFlood=(e,dry,r,wait)=>{const life=wait*bossPace();
   if(!dry.some(d=>hypot(P.x-d.x,P.z-d.z)<r+.3))hurt(e.dmg*1.6)})};
 
 const BOSS_BOOK={10:bossWarden,20:bossJudge,30:bossWidow,40:bossChoir,50:bossKing};
-const bossHere=()=>BOSS_BOOK[S.floor]||bossWarden;
+const bossHere=()=>BOSS_BOOK[flLook(S.floor)]||bossWarden;
 KIND.boss={n:'Warden',boss:1,range:4,wind:1,
  get hp(){return bossHere().hp},get dmg(){return bossHere().dmg},get sp(){return bossHere().sp},get r(){return bossHere().r},
  make(g,c){const B=bossHere();B.make(g,c);g.userData.boss=B}};

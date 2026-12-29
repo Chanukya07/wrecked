@@ -1,13 +1,15 @@
 'use strict';
 /* ---------- interaction and goals ---------- */
 let use=null;
-const goalNow=()=>{if(S.mode=='tower'){if(shipOut)return['Board the ship',{x:0,z:-22},'Home is behind the empty throne'];if(portal)return['Go up',{x:0,z:-19},`Floor ${S.floor} of 50 cleared`];return[S.floor==50?'Defeat the Drowned King':S.floor%10?'Clear the floor':'Defeat '+BOSSES[S.floor],null,`Floor ${S.floor} of 50, curse of ${curse()}`]}
+const goalNow=()=>{if(S.mode=='tower'){const J=jobGoal();if(J)return J;if(shipOut)return['Board the ship',{x:0,z:-22},'Or climb past the throne, by the way you came in'];if(portal)return['Go up',{x:0,z:-19},`Floor ${S.floor}${S.floor>50?'':' of 50'} cleared`];return[S.floor==50?'Defeat the Drowned King':S.floor%10?'Clear the floor':'Defeat '+BOSSES[flLook(S.floor)],null,`Floor ${S.floor}${S.floor>50?'':' of 50'}, curse of ${curse()}`]}
  if(!S.sword)return['Follow the light inland',SWORD,'Something is calling you'];if(!S.sys)return['Kill a monster',null,'The sword wants a fight'];
+ {const q=questGoal();if(q)return q}
  if(S.lvl<10){const l=mobLevel(P.z);return[`Reach level 10`,null,l<S.lvl-1?'These are too weak now. Go north, toward the mountain':l>S.lvl+2?'These are too strong. Stay nearer the beach':`Monsters here are about level ${l}`]}
  if(!S.book)return['Go to the gate',DYER,'Someone is waiting there'];return['Enter the heart of the island',{x:0,z:GATE.z+4},'Fifty floors, one ship']};
-const findUse=()=>{if(P.rise>0||P.dead)return null;if(S.mode=='tower'){if(portal&&near(P,0,-20)<3.6)return['Climb to floor '+(S.floor+1),()=>enterFloor(S.floor+1)];if(shipOut&&near(P,0,-22)<4)return['Take the ship home',goHome];if(portal&&near(P,0,18)<3)return['Return to the island',leave];return null}
+const findUse=()=>{if(P.rise>0||P.dead)return null;if(S.mode=='tower'){if(portal&&near(P,0,-20)<3.6)return['Climb to floor '+(S.floor+1),()=>enterFloor(S.floor+1)];if(shipOut&&near(P,0,-22)<4)return['Take the ship home',goHome];if(shipOut&&near(P,0,18)<3)return['Climb past the King, to floor 51',()=>enterFloor(51)];{const u=jobUse();if(u)return u}if(portal&&near(P,0,18)<3)return['Return to the island',leave];return null}
  if(!S.sword&&near(P,SWORD.x,SWORD.z)<3)return['Lift the sword',lift];if(S.lvl>=10&&!S.book&&near(P,DYER.x,DYER.z)<3.2)return['Kneel beside him',()=>talk()];
- if(near(P,GATE.x,GATE.z+2)<4.6)return S.book?[S.best>1?'Enter the gate to floor '+S.best:'Enter the gate',()=>enterFloor(clamp(S.best||1,1,50))]:['Push the gate',()=>say(S.lvl<10?'The runes burn: level 10. It does not move.':'It gives a little. A voice behind you groans.')];
+ {const u=questUse();if(u)return u}
+ if(near(P,GATE.x,GATE.z+2)<4.6)return S.book?[S.best>1?'Enter the gate to floor '+S.best:'Enter the gate',()=>enterFloor(Math.max(1,S.best||1))]:['Push the gate',()=>say(S.lvl<10?'The runes burn: level 10. It does not move.':'It gives a little. A voice behind you groans.')];
  if(!S.sword&&near(P,WRECK.x+4,WRECK.z-6)<5)return['Search the wreck',()=>say('Split timbers and salt. Nothing here will ever float again.')];return null};
 const lift=()=>{S.sword=true;stuck.visible=false;blade.visible=true;beam.visible=false;const y=P.y;fxAwaken();chord([262,392,523,784],1.2);toast('The sword wakes','Click or J to strike. Q to send a wave of light');buildActs();save();for(const a of[.5,-.6])spawn('gloop',SWORD.x+sin(a+PI)*13,SWORD.z+cos(a+PI)*13,1).st='chase'};
 const ACT=[['j','J','Strike',strike,1],['sp','␣','Dodge',dodge,1],['v','V','Jump',jump,1],['q','Q','Light wave',wave],['e','E','',castE],['r','R','',castR],['k1','T','',()=>castSkill('k1')],['k2','G','',()=>castSkill('k2')],['k3','X','',()=>castSkill('k3')],['swap','Z','Swap',swapJob]];
@@ -16,7 +18,7 @@ const actShown=k=>{const J=JOBS[S.job];if(k=='q')return S.sword;if(k=='swap')ret
 const buildActs=()=>{const J=JOBS[S.job],touch=document.body.classList.contains('touch');$('acts').replaceChildren(...ACT.filter(a=>actShown(a[0])).map(a=>{const k=a[0],b=document.createElement('button');b.dataset.a=k;b.innerHTML='<kbd></kbd><span></span><u></u>';b.children[0].textContent=a[1];b.children[1].textContent=SKILL_LV[k]?J[k][0]:k=='swap'?JOBS[S.job2].n:a[2];if(SKILL_LV[k])b.style.setProperty('--c',J.css);if(k=='swap')b.style.setProperty('--c',JOBS[S.job2].css);b.tabIndex=-1;
   if(k=='v'&&touch){b.style.right='0';b.style.bottom='174px'} /* above the light wave, within reach of the thumb */
   b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!run||modal)return;if(k=='j'&&S.sword){keys.KeyJ=true;holdId=e.pointerId}a[3]()};return b}));
- document.body.classList.toggle('manyacts',$('acts').children.length>7);$('bB').hidden=!S.book;$('bK').hidden=!S.sys};
+ document.body.classList.toggle('manyacts',$('acts').children.length>7);$('bB').hidden=!S.book;$('bI').hidden=!S.sys;$('bK').hidden=!S.sys};
 let holdId=null; /* the finger that holds Strike */
 /* write to the page only when something changed: untouched text costs the browser nothing */
 const putText=(e,t)=>{if(e.put_!==t){e.put_=t;e.textContent=t}},putWidth=(e,k)=>{const w=(clamp(k,0,1)*100).toFixed(1)+'%';if(e.wide_!==w){e.wide_=w;e.style.width=w}},putHidden=(e,h)=>{if(e.hidden!=h)e.hidden=h};
@@ -31,10 +33,10 @@ const project=(x,y,z)=>{v3.set(x,y,z).project(cam);return[(v3.x+1)/2*innerWidth,
 const mark=t=>{const m=$('mark');m.hidden=!t||!!modal;if(!t)return;const d=near(P,t.x,t.z);if(d<4){m.hidden=true;return}let[x,y,f]=project(t.x,ground(t.x,t.z)+3.4,t.z);if(!f){x=innerWidth-x;y=innerHeight}m.style.transform=`translate(${clamp(x,30,innerWidth-30)}px,${clamp(y,130,innerHeight-150)}px)`;$('md').textContent=round(d)+' m'};
 
 /* ---------- input ---------- */
-const press=c=>{if(!run)return;if(c=='KeyM')return setMute();if(modal){if((c=='Escape'&&(modal=='sys'||modal=='book'))||(modal=='menu'&&(c=='Escape'||c=='KeyP')))close();else if(modal=='cat'){const n='12345'.indexOf(c.replace('Digit',''));if(c.startsWith('Digit')&&n>=0&&catList()[n])choose(catList()[n]);if(c=='KeyK'&&catMode=='view')close();if(c=='Escape')$('skip').click()}else if(modal=='sys'&&c=='KeyC')close();return}
+const press=c=>{if(!run||(document.activeElement&&document.activeElement.id=='save-code'&&c!='Escape'))return;if(c=='KeyM')return setMute();if(modal){if((c=='Escape'&&(modal=='sys'||modal=='book'||modal=='gear'))||(modal=='gear'&&c=='KeyI')||(modal=='menu'&&(c=='Escape'||c=='KeyP')))close();else if(modal=='cat'){const n='12345'.indexOf(c.replace('Digit',''));if(c.startsWith('Digit')&&n>=0&&catList()[n])choose(catList()[n]);if(c=='KeyK'&&catMode=='view')close();if(c=='Escape')$('skip').click()}else if(modal=='sys'&&c=='KeyC')close();return}
  if(P.dead)return;
  if(c=='Escape'||c=='KeyP')return menu();
- ({KeyJ:strike,Space:dodge,KeyV:jump,KeyQ:wave,KeyE:castE,KeyR:castR,KeyT:()=>castSkill('k1'),KeyG:()=>castSkill('k2'),KeyX:()=>castSkill('k3'),KeyZ:swapJob,KeyF:()=>use&&use[1](),KeyC:()=>status(),KeyK:()=>catalog(),KeyB:()=>S.book&&readBook()})[c]?.()};
+ ({KeyJ:strike,Space:dodge,KeyV:jump,KeyQ:wave,KeyE:castE,KeyR:castR,KeyT:()=>castSkill('k1'),KeyG:()=>castSkill('k2'),KeyX:()=>castSkill('k3'),KeyZ:swapJob,KeyF:()=>use&&use[1](),KeyC:()=>status(),KeyK:()=>catalog(),KeyB:()=>S.book&&readBook(),KeyI:()=>gear()})[c]?.()};
 const letGo=()=>{for(const k in keys)keys[k]=false;P.buf=null;drag=null;holdId=null;sid=null;stick.x=stick.y=0;$('stick').firstElementChild.style.transform=''};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(run&&!modal&&/^(Space|Arrow)/.test(e.code))e.preventDefault();
  if(e.repeat){if(run&&!modal)keys[e.code]=true;return} /* a key held through a window works again once it closes */
@@ -50,7 +52,7 @@ canvas.onpointerup=canvas.onpointercancel=e=>{if(drag&&drag.id==e.pointerId){if(
 canvas.oncontextmenu=e=>e.preventDefault();addEventListener('wheel',e=>{if(!modal&&run)camD=clamp(camD+e.deltaY*.006,4.5,14)},{passive:true});
 let lastLook=-9,sid=null;const sk=$('stick'),mv=e=>{const r=sk.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.max(1,hypot(x,y));stick.x=x/l;stick.y=y/l;sk.firstElementChild.style.transform=`translate(${stick.x*36}px,${stick.y*36}px)`};
 sk.onpointerdown=e=>{sid=e.pointerId;sk.setPointerCapture(sid);mv(e)};sk.onpointermove=e=>e.pointerId==sid&&mv(e);sk.onpointerup=sk.onpointercancel=()=>{sid=null;stick.x=stick.y=0;sk.firstElementChild.style.transform=''};
-$('use').onclick=()=>use&&!modal&&!P.dead&&use[1]();$('bS').onclick=()=>modal||P.dead||status();$('bK').onclick=()=>modal||P.dead||catalog();$('bB').onclick=()=>modal||P.dead||readBook();
+$('use').onclick=()=>use&&!modal&&!P.dead&&use[1]();$('bS').onclick=()=>modal||P.dead||status();$('bK').onclick=()=>modal||P.dead||catalog();$('bI').onclick=()=>modal||P.dead||gear();$('bB').onclick=()=>modal||P.dead||readBook();
 $('bM').onclick=()=>modal||menu();
 for(const b of document.querySelectorAll('#side button'))b.tabIndex=-1;
 
@@ -65,16 +67,17 @@ const simTimers=dt=>{for(const t of timers)t.t-=dt;
 const simRound=(e,x0,z0,dt)=>{if(e.round>0){e.round-=dt;const a=atan2(P.x-e.x,P.z-e.z)+e.turn*e.wide,v=e.K.sp*1.7*dt*(e.slow>0?.45:1);if(!(e.ice>0))step(e,sin(a)*v,cos(a)*v);return}
  const free=hypot(P.x-e.x,P.z-e.z)-e.r>e.K.range+.6&&!(e.ice>0);e.halt=free&&hypot(e.x-x0,e.z-z0)<e.K.sp*dt*.25?(e.halt||0)+dt:0;if(e.halt>.3){e.halt=0;e.wide=e.wide==1.4?2.2:1.4;e.turn=-(e.turn||(random()<.5?1:-1));e.round=rnd(.5,1.3)}};
 /* one monster: remember the warnings it puts down, so a broken attack can take them back */
-const simMob=(e,dt)=>{if(e.st=='stun'){e.stun-=dt;if(e.stun<=0)e.st='chase'}const n=FX.length,x0=e.x,z0=e.z;mobStep(e,dt);if(S.mode=='island'&&e.st=='chase')simRound(e,x0,z0,dt);if(e.st=='wind'){if(FX.length>n&&!e.boss)e.warns=FX.slice(n).filter(f=>f.sim)}else e.warns=null};
-const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd','inv','q'])P[k]-=dt;skillStep(dt);if(modal)return;if(P.veil>0)P.veil-=dt;
+const simMob=(e,dt)=>{if(e.K.still){e.vx=e.vz=0;const x=e.hx,z=e.hz;simMobMove(e,dt);if(mobs.includes(e)){e.hx=e.x=x;e.hz=e.z=z;e.g.position.x=x;e.g.position.z=z;e.g.rotation.set(0,e.ph*.12,0)}return}simMobMove(e,dt)};
+const simMobMove=(e,dt)=>{if(e.st=='stun'){e.stun-=dt;if(e.stun<=0)e.st='chase'}const n=FX.length,x0=e.x,z0=e.z;mobStep(e,dt);if(S.mode=='island'&&e.st=='chase')simRound(e,x0,z0,dt);if(e.st=='wind'){if(FX.length>n&&!e.boss)e.warns=FX.slice(n).filter(f=>f.sim)}else e.warns=null};
+const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd','inv','q'])P[k]-=dt;skillStep(dt);lootStep(dt);if(modal)return;questStep();jobStep(dt);tipStep(dt);if(P.veil>0)P.veil-=dt;
  simTimers(dt);if(modal)return;
  if(P.rise>0)P.rise-=dt;
  if(keys.KeyJ&&S.sword&&P.cd<=0&&P.roll<=0&&!P.buf)strike(); /* holding the key keeps swinging */
  wantStep(dt);
  if(keys.ArrowLeft)camA+=dt*2*set.look/100;if(keys.ArrowRight)camA-=dt*2*set.look/100;
  physPlayer(dt);
- if(portal)S.best=Math.max(S.best||1,Math.min(50,S.floor+1));
- if(!P.dead){S.mp=Math.min(maxMp(),S.mp+dt*(3+S.mag*.12)*(curse()=='Hunger'?.5:1));if(!mobs.some(e=>e.st!='idle'))S.hp=Math.min(maxHp(),S.hp+dt*maxHp()*.03*(curse()=='Withering'?.5:1))}
+ if(portal||shipOut)S.best=Math.max(S.best||1,S.floor+1);
+ if(!P.dead){S.mp=Math.min(maxMp(),S.mp+dt*(3+stat.mag*.12)*(curse()=='Hunger'?.5:1)*(1+worn('well')/100)*(S.bless=='tide'?1.6:1));if(!mobs.some(e=>e.st!='idle'))S.hp=Math.min(maxHp(),S.hp+dt*maxHp()*.03*(curse()=='Withering'?.5:1))}
  for(const e of[...mobs])if(mobs.includes(e))simMob(e,dt);
  if(modal)return;
  for(let i=shots.length;i--;){const s=shots[i];if(!s)continue;s.x+=s.vx*dt;s.z+=s.vz*dt;s.l-=dt;if(s.mine){const gy=ground(s.x,s.z)+1.1;s.y=lerp(s.y,gy,.2)}else s.y=lerp(s.y,ground(s.x,s.z)+1.1,.06);s.m.position.set(s.x,s.y,s.z);if(random()<.7)puff(s.x,s.y,s.z,s.c,1,.5,.32,.35,0);let end=s.l<=0;
@@ -84,7 +87,7 @@ const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd'
  if(wolf){wolf.t-=dt;wolf.cd-=dt;let t=null,b=14;for(const e of mobs){const d=hypot(e.x-wolf.x,e.z-wolf.z);if(d<b){b=d;t=e}}const tx=t?t.x:P.x+cos(P.a)*1.6,tz=t?t.z:P.z-sin(P.a)*1.6,d=hypot(tx-wolf.x,tz-wolf.z),stop=t?t.r+.9:.6;if(d>stop){wolf.a=atan2(tx-wolf.x,tz-wolf.z);const s=Math.min(d,9*dt);wolf.x+=sin(wolf.a)*s;wolf.z+=cos(wolf.a)*s}else if(t&&wolf.cd<=0){wolf.cd=.8;hitMob(t,magicDmg()*.5,{c:0x79e07a,css:'#8dea8e'})}wolf.g.position.set(wolf.x,ground(wolf.x,wolf.z)+abs(sin(clock*11))*.12,wolf.z);wolf.g.rotation.y=wolf.a;if(wolf.t<=0){puff(wolf.x,P.y+.8,wolf.z,0x79e07a,20,2,.3,.7,0);drop(wolf.g);wolf=null}}
  if(S.mode=='island'&&S.sword){for(const e of[...mobs])if(hypot(e.x-P.x,e.z-P.z)>75)removeMob(e);spawnT-=dt;if(spawnT<=0){spawnT=S.sys?1.3:3;
   /* no room left: the farthest idle one of the wrong strength leaves, unseen, so there is always a fair fight near him */
-  if(mobs.length>=9){const l=mobLevel(P.z);let b=null,q=32;for(const e of mobs){const dx=e.x-P.x,dz=e.z-P.z,d=hypot(dx,dz);if(e.st=='idle'&&d>q&&abs(e.lvl-l)>1&&(d>58||dx*sin(camA)+dz*cos(camA)>0)){q=d;b=e}}if(b)removeMob(b)}
+  if(mobs.length>=9){const l=mobLevel(P.z);let b=null,q=32;for(const e of mobs){const dx=e.x-P.x,dz=e.z-P.z,d=hypot(dx,dz);if(e.st=='idle'&&!e.mini&&d>q&&abs(e.lvl-l)>1&&(d>58||dx*sin(camA)+dz*cos(camA)>0)){q=d;b=e}}if(b)removeMob(b)}
   if(mobs.length<9&&(S.sys||mobs.length<3))seedIsland()}}
  saveT-=dt;if(saveT<=0){saveT=10;save()}};
 let spawnT=2,saveT=10;
@@ -142,15 +145,18 @@ const tick=(dt,draw=true)=>{perf+=dt;if(run&&!modal)advance(dt);
 /* ---------- beginning ---------- */
 /* a save may be old, half written or edited: keep only what makes sense */
 const mend=s=>{const f=fresh();for(const k in f){const v=s[k];if(typeof f[k]=='number'){if(Number.isFinite(v))f[k]=v}else if(typeof f[k]=='boolean')f[k]=!!v}
- f.lvl=clamp(floor(f.lvl),1,200);for(const k of['str','agi','mag','def'])f[k]=Math.max(5,floor(f[k]));f.pts=Math.max(0,floor(f.pts));f.xp=clamp(floor(f.xp),0,need(f.lvl)-1);f.floor=clamp(floor(f.floor),0,50);f.best=clamp(floor(f.best),0,50);
+ f.lvl=clamp(floor(f.lvl),1,200);for(const k of['str','agi','mag','def'])f[k]=Math.max(5,floor(f[k]));f.pts=Math.max(0,floor(f.pts));f.xp=clamp(floor(f.xp),0,need(f.lvl)-1);{const top=f.won?9999:50;f.floor=clamp(floor(f.floor),0,top);f.best=clamp(floor(f.best),0,f.won?9999:51)}f.qc&=7;f.qb&=7;if(BLESS[s.bless])f.bless=s.bless;
+ for(const k in SLOTS){const i=gearMend(s.gear&&s.gear[k]);if(i&&i.s==k)f.gear[k]=i}if(Array.isArray(s.bag))f.bag=s.bag.slice(0,BAG_MAX).map(gearMend).filter(Boolean);
  if(JOBS[s.job]){f.job=s.job;f.rankName=RANKS.some(r=>r[1]==s.rankName)?s.rankName:'Common';f.rank=RANKS.find(r=>r[1]==f.rankName)[2];
   if(JOBS[s.job2]&&s.job2!=s.job){f.job2=s.job2;f.rankName2=RANKS.some(r=>r[1]==s.rankName2)?s.rankName2:'Common';f.rank2=RANKS.find(r=>r[1]==f.rankName2)[2]}}
  f.mode=s.mode=='tower'&&f.floor?'tower':'island';if(f.mode=='tower')f.book=true;if(f.book||f.job)f.sys=true;if(f.sys)f.sword=true;f.hp=clamp(f.hp,1,(S=f,maxHp()));f.mp=clamp(f.mp,0,maxMp());return f};
-const begin=(s)=>{sound();S=s?mend(s):fresh();letGo();$('title').hidden=true;$('hud').hidden=false;run=true;stuck.visible=beam.visible=!S.sword;setLook();buildActs();canvas.focus();
- if(S.mode=='tower'&&S.floor){S.hp=Math.max(S.hp,maxHp()*.6);enterFloor(clamp(S.floor,1,50))}else{S.mode='island';if(!s){place(START);P.a=PI;camA=0;P.rise=2.6;say('Salt. Sand. Silence. The storm took the ship and everyone on it.',5);later(5.2,()=>say(document.body.classList.contains('touch')?'A light is burning inland. Use the stick to walk.':'A light is burning inland. Walk with W A S D.',7))}else{place(S.lvl>=10?{x:0,z:-26}:S.sword?{x:0,z:66}:START);P.a=PI;camA=0;S.hp=Math.max(S.hp,maxHp()*.6);if(S.sword&&!S.sys)spawn('gloop',SWORD.x,SWORD.z-13,1)}}
+const begin=(s)=>{sound();S=s?mend(s):fresh();if(!s)S.hard=!!hardPick;letGo();$('title').hidden=true;$('hud').hidden=false;run=true;stuck.visible=beam.visible=!S.sword;setLook();questLook();buildActs();canvas.focus();
+ if(S.mode=='tower'&&S.floor){S.hp=Math.max(S.hp,maxHp()*.6);enterFloor(Math.max(1,S.floor))}else{S.mode='island';if(!s){place(START);P.a=PI;camA=0;P.rise=2.6;say('Salt. Sand. Silence. The storm took the ship and everyone on it.',5);later(5.2,()=>say(document.body.classList.contains('touch')?'A light is burning inland. Use the stick to walk.':'A light is burning inland. Walk with W A S D.',7))}else{place(S.lvl>=10?{x:0,z:-26}:S.sword?{x:0,z:66}:START);P.a=PI;camA=0;S.hp=Math.max(S.hp,maxHp()*.6);if(S.sword&&!S.sys)spawn('gloop',SWORD.x,SWORD.z-13,1)}}
  camSnap();save()};
+/* Normal or Hard is picked on the title screen, for a new life only */
+let hardPick=false;for(const k of['no','yes'])$('hard-'+k).onchange=()=>hardPick=$('hard-yes').checked;
 const start=d=>{const used=s=>s&&s.lvl&&(s.sword||s.lvl>1||s.time>30)?s:null;saved=used(d)||used(load()); /* a life not yet begun is not worth continuing */
- const g=$('go');g.disabled=false;if(saved){g.textContent=saved.mode=='tower'?`Continue on floor ${saved.floor}`:`Continue at level ${saved.lvl}`;$('fresh').hidden=false}else g.textContent='Wake on the beach';g.onclick=()=>begin(saved);$('fresh').onclick=()=>begin(null)};
+ $('hard').hidden=!!saved;const g=$('go');g.disabled=false;if(saved){g.textContent=saved.mode=='tower'?`Continue on floor ${saved.floor}`:`Continue at level ${saved.lvl}`;$('fresh').hidden=false}else g.textContent='Wake on the beach';g.onclick=()=>begin(saved);$('fresh').onclick=()=>begin(null)};
 self.wrecked={get S(){return S},P,mobs,tick,enterFloor,addXp,strike,dodge,jump,wave,castE,castR,keys,get modal(){return modal},get use(){return use},setCam:(a,p,d)=>{camA=a;camP=p??camP;camD=d??camD}};
 const hot=self.claude&&self.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);
 if(hot&&hot.ready)hot.ready(d=>start(d||{}));else start((hot&&hot.data)||{});

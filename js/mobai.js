@@ -13,6 +13,7 @@ const mobStep=(e,dt)=>{
    else{if(e.t<=0){e.t=rnd(1.5,4);e.a=hypot(e.x-e.hx,e.z-e.hz)>7?atan2(e.hx-e.x,e.hz-e.z):random()*7;e.go=random()<.6}if(e.go)go(e.a,K.sp*.35)}}
   else if(e.st=='chase'){
    if(!see||(S.mode=='island'&&d>26)){e.st='idle';e.hx=e.x;e.hz=e.z}
+   else if(K.flee){const r=hypot(e.x,e.z);let a=atan2(-dx,-dz);if(r>16.5){const q=atan2(-e.x,-e.z);a=q+(sin(a-q)>0?1:-1)*1.15}mobFace(e,sin(a),cos(a),dt*9);go(e.a,d<13?K.sp:K.sp*.35)}
    else{mobFace(e,dx,dz,dt*7);
     if(gap<=K.range&&e.cd<=0)windup(e,d);
     else{const f=K.shoot?(d<6?-.7:d>9?1:0):gap<1?0:1;if(f)go(e.a,K.sp*f)}}}

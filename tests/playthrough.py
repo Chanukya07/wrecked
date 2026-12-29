@@ -59,18 +59,21 @@ self.bot=(()=>{
   if(hypot(stick.x,stick.y)>.5&&P.roll<=0&&P.sw<=0&&hypot(P.x-B.lx,P.z-B.lz)<.25)B.still++;else B.still=0;B.lx=P.x;B.lz=P.z;if(B.still>3&&B.sideT<=0){B.side=(random()<.5?-1:1)*rnd(.8,1.9);B.sideT=rnd(.4,1.1);B.still=0}
   if(B.sideT>0)B.sideT-=.1;
   if(flee())return;shotsNear();
+  for(const i of S.bag){const o=S.gear[i.s];if(!o||i.r>o.r||(i.r==o.r&&i.l>o.l+6)){lootWear(i);break}}
   if(S.pts>2&&S.sys&&!mobs.some(m=>m.st!='idle')){status();return}
   if(S.sys&&!S.job&&B.job&&S.lvl>=(HIDDEN.includes(B.job)?10:B.wait||1)){catalog();return}
   const u=findUse(),e=near1();
   if(S.mode=='tower'){
    if(mobs.length)return fight(e);
    if(portal||shipOut){if(B.t0>=0&&S.floor%10==0&&B.marks['won '+S.floor]===undefined)B.marks['won '+S.floor]={sec:round(S.time-(B.foughtAt||B.t0)),tries:S.deaths-B.d0+1};if(u&&!u[0].startsWith('Return'))return u[1]();return go(0,portal?-19.6:-21.5)}
+   if(floorJob&&floorJob.k=='rest'&&!floorJob.done){if(u&&u[0].startsWith('Blessing'))return u[1]();return go(0,-5.4)}
    return steer(null)}
   B.foughtAt=0;
   if(!S.sword){if(u&&u[0].startsWith('Lift'))return u[1]();return go(SWORD.x,SWORD.z+2)}
   if(S.lvl>=10){if(e&&e.st!='idle'&&hypot(e.x-P.x,e.z-P.z)<7)return fight(e);if(!S.book){if(u&&u[0].startsWith('Kneel'))return u[1]();return P.z>-22?go(islePath(P.z-6),P.z-6):go(DYER.x-1,DYER.z+1.6)}if(u&&u[0].startsWith('Enter'))return u[1]();return P.z>-26?go(islePath(P.z-6),P.z-6):go(0,GATE.z+5)}
   /* rest when hurt, otherwise hunt where the monsters match */
   const hunting=mobs.some(m=>m.st!='idle');if(!hunting&&S.hp<maxHp()*.55)return steer(null);
+  if(S.sys&&!(e&&e.st!='idle')&&!B.lost){const q=questGoal();if(u&&/crate|beacon/.test(u[0]))return u[1]();if(q&&q[1]){B.errand=B.errand==null||B.goalAt!=q[1]?S.time:B.errand;B.goalAt=q[1];if(S.time-B.errand<70)return go(q[1].x,q[1].z)}}
   const z=clamp(62-(S.lvl-1)*9.6,-26,60),d=e?hypot(e.x-P.x,e.z-P.z):99;
   if(e&&(e.st!='idle'||(d<26&&e.lvl<=S.lvl+1&&e.lvl>=S.lvl-2)))return fight(e);
   if(abs(P.z-z)>3){const n=P.z+clamp(z-P.z,-6,6);return go(islePath(n),n)}
@@ -114,6 +117,20 @@ CHECKS = r"""
  clean({sword:true,sys:true,lvl:10});run(2.5);ok('hidden jobs offered',modal=='cat'&&catMode=='hidden'&&catList().length==3);$('skip').click();run(3);ok('offered once',!modal);catalog();choose('time',false);$('take').click();ok('hidden job',S.job=='time'&&S.rank==2.2);run(2.5);ok('then a second',catMode=='second'&&modal=='cat');choose('nature',false);$('take').click();ok('legendary second',S.rank2==1.7);
  P.inv=0;S.hp=5;hurt(9999);ok('time takes it back',!P.dead&&S.hp>50);P.inv=0;S.hp=5;hurt(9999);ok('only once a minute',P.dead);run(2);btn();
  {const m=mend(JSON.parse(JSON.stringify(S)));ok('two jobs saved',m.job=='time'&&m.job2=='nature'&&m.rank==2.2&&m.rank2==1.7);ok('old save',mend({lvl:12,sword:true,sys:true,job:'frost',rankName:'Rare'}).job2===null)}
+ /* past the King: the stair goes on, with wardens in the right places */
+ S.won=true;for(const n of[51,53,55,57,58,60,90,100,137]){enterFloor(n);run(.3);ok('endless '+n,mobs.length>0||jobAt(n)=='rest');if(n%10==0)ok('warden '+n,mobs[0].boss&&!mobs[0].final&&mobs[0].n==BOSSES[flLook(n)])}ok('deep save',mend({...S,floor:137,best:137,won:true}).floor==137);
+ /* loot: drops, wearing, breaking, and what each piece does */
+ clean({sword:true,sys:true,lvl:20});for(const k in GEAR)for(const r of[0,1,2]){const i=gearMake(k,r,20);ok('item '+k,i.v>0&&gearName(i).length>8&&gearText(i).includes(i.v)&&gearMend(JSON.parse(JSON.stringify(i))).v==i.v)}
+ {const h=maxHp(),d=swordDmg();lootTake(gearMake('def',2,20));ok('worn at once',S.gear.ring&&maxHp()>h);lootTake(gearMake('str',2,20));ok('second goes in the bag',S.bag.length==1);lootWear(S.bag[0]);ok('swapped rings',S.gear.ring.k=='str'&&S.bag[0].k=='def'&&swordDmg()>d&&maxHp()==h&&S.hp<=maxHp());const x=S.xp+S.lvl*1e6;lootBreak(S.bag[0]);ok('broken for experience',!S.bag.length&&S.xp+S.lvl*1e6>x);
+  for(let i=0;i<20;i++)lootTake(gearMake('keen',0,5));ok('bag has an end',S.bag.length<=BAG_MAX);press('KeyI');ok('gear opens',modal=='gear');press('KeyI');ok('gear closes',!modal);lootDrop(gearMake('burn',1,9),P.x+.5,P.z);run(1);ok('picked up',!drops.length);S.gear={charm:gearRelic('pearl',9)};lootPearl=0;P.inv=0;const p=S.hp;hurt(30);ok('pearl',S.hp==p);
+  const m=mend(JSON.parse(JSON.stringify({...S,bag:[{k:'constructor',r:1,l:2},{k:'str',r:9},null,{k:'str',r:1,l:5,v:99999}],gear:{ring:{k:'keen',r:1,l:3}}})));ok('bad items thrown out',m.bag.length==1&&m.bag[0].v<20&&!m.gear.ring)}
+ /* errands on the island */
+ clean({sword:true,sys:true,lvl:3,hinted:true});for(let i=0;i<3;i++){place({x:CRATES[i].x,z:CRATES[i].z+(CRATES[i].z>80?-1.6:1.6)});const u=findUse();ok('crate '+i,u&&u[0]=='Open the crate');if(u)u[1]()}run(1);ok('all crates',S.qc==7);
+ clearMobs();S.lvl=8;for(let i=0;i<3;i++){const b=BEACONS[i],a=[0,1,2,3,4,5].find(a=>canStand(b.x+sin(a)*2.2,b.z+cos(a)*2.2)&&physDepth(b.x+sin(a)*2.2,b.z+cos(a)*2.2,.4)<=0);place({x:b.x+sin(a)*2.2,z:b.z+cos(a)*2.2});const u=findUse();ok('beacon '+i,u&&u[0]=='Light the beacon');if(u)u[1]();clearMobs();shut()}ok('all beacons',S.qb==7);
+ place({x:LAIR.x+9,z:LAIR.z+4});run(.3);const jack=jackHere();ok('Jack',!!jack);if(jack){P.inv=9;hitMob(jack,1e9);run(2);ok('Jack falls',S.ql&&(S.gear.charm?.k=='compass'||S.bag.some(i=>i.k=='compass')||drops.some(d=>d.i.k=='compass')))}run(3);ok('Jack stays dead',!jackHere());
+ /* tasks in the tower end the way they should */
+ S.book=true;S.asked=S.hinted=true;enterFloor(7);run(.3);floorJob.t=.05;P.inv=99;run(.3);ok('Magpie flies',!mobs.some(e=>e.K.thief)&&mobs.length>0);enterFloor(8);run(9);ok('seals stay put',mobs.filter(e=>e.K.still).every(e=>abs(hypot(e.x,e.z)-14)<.01));enterFloor(3);P.inv=99;const m0=floorJob.t;run(5);ok('the bell nears',floorJob.t<m0-4&&!portal);
+ {const c=codeMake(),l=S.lvl;ok('save code',codeRead(c).lvl==l&&codeRead('junk')===null&&codeRead(CODE_HEAD+'%%')===null)}
  /* pause and settings: time stands still, choices are kept, bad ones are mended */
  clean({sword:true,sys:true});press('KeyP');ok('paused',modal=='menu');const t0=S.time;run(1);ok('nothing moves',S.time==t0);{const r=$('set-look');r.value=200;r.oninput();r.onchange();$('set-shake').click();$('set-quality-fast').click()}ok('settings kept',set.look==200&&JSON.parse(localStorage.getItem(SET_KEY)).look==200&&qLevel==Q_STEPS.length-1&&!qGov.on);press('Escape');ok('resumed',!modal);run(.2);ok('time runs',S.time>t0);Object.assign(set,SET_DEFAULT);setSave();
  /* a controller: walk, strike, jump, skills, pause, and moving through a window */
@@ -126,9 +143,9 @@ CHECKS = r"""
  clean({sword:true,sys:true,lvl:10});place({x:DYER.x-1,z:DYER.z+2});const u=findUse();ok('survivor',u&&u[0].startsWith('Kneel'));if(u)u[1]();for(let i=0;i<20&&modal;i++)(document.querySelector('#'+modal+' .next')||document.querySelector('#'+modal+' .row button:last-child')).click();ok('book',S.book&&!modal);
  place({x:0,z:GATE.z+5});ok('gate',findUse()&&findUse()[0].startsWith('Enter'));
  /* every floor: opens, clears, leads on */
- for(let n=1;n<=50;n++){enterFloor(n);run(.4);ok('monsters '+n,mobs.length>0);for(let i=0;i<9&&mobs.length;i++){for(const e of[...mobs])hitMob(e,1e9);P.inv=9;run(.2)}run(1);ok('cleared '+n,n<50?portal:shipOut);S.hp=maxHp();shut()}
+ for(let n=1;n<=50;n++){enterFloor(n);run(.4);ok('monsters '+n,mobs.length>0||jobAt(n)=='rest');if(floorJob&&floorJob.k=='rest'){place({x:0,z:-5.5});const u=findUse();ok('blessing '+n,u&&u[0].startsWith('Blessing'));if(u)u[1]()}if(floorJob&&floorJob.k=='hold')floorJob.t=.1;for(let i=0;i<9&&mobs.length;i++){for(const e of[...mobs])hitMob(e,1e9);P.inv=9;run(.2)}run(1);ok('cleared '+n,n<50?portal:shipOut);S.hp=maxHp();shut()}
  place({x:0,z:-21.4});const h=findUse();ok('ship',h&&h[0].startsWith('Take the ship'));if(h)h[1]();ok('home',modal=='end'&&S.won);close();
- leave;enterFloor(7);run(.3);for(const e of[...mobs])hitMob(e,1e9);P.inv=9;run(1.5);leave();place({x:0,z:GATE.z+5});ok('climb is remembered',S.best==8||S.best==50);
+ leave;enterFloor(7);run(.3);for(const e of[...mobs])hitMob(e,1e9);P.inv=9;run(1.5);leave();place({x:0,z:GATE.z+5});ok('climb is remembered',S.best==51);
  /* saves: round trip, broken values, an empty life */
  clean({sword:true,sys:true,lvl:7,mode:'island'});save();ok('saved',load()&&load().lvl==7);const m=mend({lvl:'x',hp:null,job:'pirate',floor:900,mode:'tower',xp:-5});ok('mended',m.lvl==1&&m.hp>0&&m.job===null&&m.floor==50&&m.sword);
  for(const s of[{lvl:6,sword:true,sys:true},{lvl:20,sword:true,sys:true,book:true,mode:'tower',floor:20,hp:0},{lvl:1,sword:true}]){clean({});begin(s);run(1);shut();ok('continue '+JSON.stringify(s),run&&!P.dead&&S.hp>0&&S.lvl==s.lvl)}
@@ -162,6 +179,7 @@ def main():
     a.add_argument('--three')
     a.add_argument('--react', type=float, default=.35, help='seconds before a warning is noticed')
     a.add_argument('--miss', type=float, default=.2, help='share of warnings missed altogether')
+    a.add_argument('--hard', action='store_true', help='play the lives in Hard mode')
     a.add_argument('--checks', action='store_true')
     a.add_argument('--hours', type=float, default=6, help='give up after this many hours of play')
     o = a.parse_args()
@@ -179,7 +197,7 @@ def main():
             b, page, errors = open_page(p, o.three)
             page.evaluate("s=>{let v=s*7919+1;Math.random=()=>{v=v+0x6D2B79F5|0;let t=Math.imul(v^v>>>15,1|v);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}", o.seed)
             page.evaluate(BOT)
-            page.evaluate("([j,r,m])=>{bot.job=j=='none'?null:j;bot.react=r;bot.miss=m;$('go').click()}", [job, o.react, o.miss])
+            page.evaluate("([j,r,m,h])=>{bot.job=j=='none'?null:j;bot.react=r;bot.miss=m;hardPick=h;$('go').click()}", [job, o.react, o.miss, o.hard])
             start, r = time.time(), None
             while True:
                 r = page.evaluate("bot.run(120)")

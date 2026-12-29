@@ -11,21 +11,28 @@ const setApply=()=>{muted=set.muted;if(master)master.gain.value=muted?0:.35;audi
 const setSave=()=>{setApply();try{localStorage.setItem(SET_KEY,JSON.stringify(set))}catch(e){}};
 const setMute=()=>{set.muted=!set.muted;setSave();if(!modal)say(set.muted?'Sound off.':'Sound on.',2)};
 
-const MENU_KEYS=[['W A S D','Move'],['Click or J','Strike, hold to keep swinging'],['Space','Dodge'],['V','Jump'],['Q','Light wave'],['E R T G X','Skills'],['Z','Swap jobs'],['F','Interact'],['C K B','Status, powers, book'],['Drag, wheel','Look, zoom'],['M','Sound on or off'],['P or Esc','Pause']],
+const MENU_KEYS=[['W A S D','Move'],['Click or J','Strike, hold to keep swinging'],['Space','Dodge'],['V','Jump'],['Q','Light wave'],['E R T G X','Skills'],['Z','Swap jobs'],['F','Interact'],['C K I B','Status, powers, gear, book'],['Drag, wheel','Look, zoom'],['M','Sound on or off'],['P or Esc','Pause']],
  MENU_PAD=[['Left stick','Move'],['Right stick','Look'],['X','Strike'],['B','Dodge'],['A','Jump, interact, choose'],['Y','Light wave'],['LB RB LT RT','Skills'],['D-pad up','Strongest skill'],['D-pad left','Swap jobs'],['D-pad right, down','Powers, book'],['View, Menu','Status, pause']];
 const menu=()=>{if(!run||modal)return;save();open('menu');menuDraw();$('menu').querySelector('.resume').focus({preventScroll:true})};
 const menuDraw=()=>{const w=$('menu').firstElementChild,touch=document.body.classList.contains('touch'),pad=padOn();
  const slide=(k,n,min,max)=>`<label class="line"><span>${n}</span><input id="set-${k}" type="range" min="${min}" max="${max}" step="5" value="${set[k]}"><output>${set[k]}%</output></label>`,
   tick=(k,n)=>`<label class="line check"><span>${n}</span><input id="set-${k}" type="checkbox" ${set[k]?'checked':''}></label>`;
  w.innerHTML=`<h2>Paused</h2><div class="row"><button class="resume">Resume</button><button class="quiet quit">Save and quit</button></div><div class="cols"><section><h3>Settings</h3>`
-  +slide('fx','Effects',0,100)+slide('music','Music',0,100)+tick('muted','Mute everything')+slide('look','Look speed',30,250)+tick('invert','Flip up and down')+tick('shake','Camera shake')
+  +slide('fx','Effects',0,100)+slide('music','Music',0,100)+tick('muted','Mute everything')+slide('look','Look speed',30,250)+tick('invert','Flip up and down')+tick('shake','Camera shake')+`<label class="line check"><span>Hard mode</span><input id="set-hard" type="checkbox" ${S.hard?'checked':''}></label>`
   +`<div class="line"><span id="set-q">Graphics</span><div class="pick" role="radiogroup" aria-labelledby="set-q">${[['auto','Automatic'],['best','Best'],['fast','Fastest']].map(([v,n])=>`<label><input type="radio" name="set-quality" id="set-quality-${v}" value="${v}" ${set.quality==v?'checked':''}><span>${n}</span></label>`).join('')}</div></div></section>`
-  +(touch&&!pad?'':`<section><h3>${pad?'Controller':'Controls'}</h3><dl>${(pad?MENU_PAD:MENU_KEYS).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl></section>`)+`</div>`;
+  +(touch&&!pad?'':`<section><h3>${pad?'Controller':'Controls'}</h3><dl>${(pad?MENU_PAD:MENU_KEYS).map(([k,t])=>`<dt>${k}</dt><dd>${t}</dd>`).join('')}</dl></section>`)+`</div><section class="carry"><h3>Play on another device</h3><p class="told">Copy this life as a code, then paste it there and press Load.</p><div class="row"><input class="code" id="save-code" type="text" autocomplete="off" spellcheck="false" aria-label="Save code" placeholder="Paste a code here"><button class="quiet copy">Copy my code</button><button class="quiet load">Load</button></div></section>`;
  w.querySelector('.resume').onclick=close;w.querySelector('.quit').onclick=()=>{save();location.reload()};
- for(const i of w.querySelectorAll('input')){const k=i.id.slice(4);
+ for(const i of w.querySelectorAll('.cols input')){const k=i.id.slice(4);
   if(i.type=='range'){i.oninput=()=>{set[k]=+i.value;i.nextElementSibling.textContent=i.value+'%';setApply()};i.onchange=()=>{setSave();if(k=='fx')beep(420,140,.13,'triangle',.18)}}
   else if(i.type=='radio')i.onchange=()=>{set.quality=i.value;setSave()};
-  else i.onchange=()=>{set[k]=i.checked;setSave()}}};
+  else if(k=='hard')i.onchange=()=>{S.hard=i.checked;save()}; /* new monsters follow it; those already here do not change */
+  else i.onchange=()=>{set[k]=i.checked;setSave()}}
+ const code=w.querySelector('.code');w.querySelector('.copy').onclick=()=>{code.value=codeMake();code.select();const done=t=>w.querySelector('.told').textContent=t;try{navigator.clipboard.writeText(code.value).then(()=>done('Copied. Paste it on your other device.'),()=>done('Select the code and copy it.'))}catch(e){done('Select the code and copy it.')}};
+ w.querySelector('.load').onclick=()=>{const s=codeRead(code.value);if(!s){w.querySelector('.told').textContent='That is not a Wrecked save code.';return}close();begin(s);say('Welcome back.')}};
+/* a life as text, to carry to another browser */
+const CODE_HEAD='WRECKED1.';
+const codeMake=()=>CODE_HEAD+btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+const codeRead=t=>{t=String(t).trim();if(!t.startsWith(CODE_HEAD))return null;try{const s=JSON.parse(decodeURIComponent(escape(atob(t.slice(CODE_HEAD.length)))));return s&&s.lvl?s:null}catch(e){return null}};
 /* leaving the page is a pause too */
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!modal&&!P.dead)menu()});
 

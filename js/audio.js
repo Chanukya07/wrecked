@@ -209,7 +209,7 @@ const audioStep=(d,t)=>{
 const audioMood=()=>{
  if(S.mode=='tower'){
   if(shipOut)return'beach';
-  const realm=clamp(floor((S.floor-1)/10),0,4),b=mobs.find(e=>e.boss);
+  const realm=clamp(floor((flLook(S.floor)-1)/10),0,4),b=mobs.find(e=>e.boss);
   return b?(b.final?'king':'boss:'+realm):'realm'+realm}
  const now=audioRig.mood,z=P.z;
  if(z>(now=='beach'?66:73))return'beach';
@@ -241,7 +241,7 @@ const audioUpdate=()=>{
  const duck=P.dead?'dead':modal?'modal':'';
  if(duck!=r.duck){r.duck=duck;audioGlide(r.music.gain,AUDIO_LEVEL.music*(duck?.5:1),.8);audioGlide(r.tone.frequency,duck=='dead'?480:duck?900:14000,.8)}
  /* the sea is loud on the sand and gone inland; it comes from the outer side */
- const flooded=tower&&S.floor>20&&S.floor<=30,sea=shipOut?.7:tower?(flooded?.16:0):.06+.94*smooth(52,98,out),wind=tower?(S.floor>40?.5:.12):smooth(15,-25,P.z);
+ const flooded=tower&&flLook(S.floor)>20&&flLook(S.floor)<=30,sea=shipOut?.7:tower?(flooded?.16:0):.06+.94*smooth(52,98,out),wind=tower?(S.floor>40?.5:.12):smooth(15,-25,P.z);
  if(abs(sea-r.sea)>.015){r.sea=sea;audioGlide(r.seaG.gain,sea*AUDIO_LEVEL.sea,1.2)}
  if(abs(wind-r.wind)>.015){r.wind=wind;audioGlide(r.windG.gain,wind*AUDIO_LEVEL.wind,2)}
  const pan=tower||out<1?0:clamp((P.x*cos(camA)-P.z*sin(camA))/out,-1,1)*.5;if(r.seaPan&&abs(pan-r.pan)>.04){r.pan=pan;audioGlide(r.seaPan.pan,pan,.6)}

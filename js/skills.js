@@ -15,7 +15,7 @@ const skillZone=z=>{skillZones.push(Object.assign({n:0,every:.5,where:skillHere(
 const skillOff=()=>{for(const k in skillBuff)skillBuff[k]=0};
 let skillAsk=0,skillSpark=0;
 const skillStep=dt=>{
- const quick=skillBuff.over>0?1.6:1;for(const k of SKILLS){P[k]-=dt*(k=='k2'&&S.job=='storm'?1:quick);P.off[k]-=dt}
+ const quick=(skillBuff.over>0?1.6:1)*lootQuick();for(const k of SKILLS){P[k]-=dt*(k=='k2'&&S.job=='storm'?1:quick);P.off[k]-=dt}
  for(const k of['armour','bark','blade','over'])if(skillBuff[k]>0){skillBuff[k]-=dt;if(k=='armour'&&skillBuff[k]<=0)skillBuff.shield=0}
  for(let i=skillZones.length;i--;){const z=skillZones[i];if(z.where!=skillHere()||P.dead){skillZones.splice(i,1);z.off&&z.off();continue}
   z.t-=dt;z.move&&z.move(dt);z.n-=dt;if(z.n<=0){z.n+=z.every;z.act()}if(z.t<=0){skillZones.splice(skillZones.indexOf(z),1);z.off&&z.off();z.end&&z.end()}}
@@ -60,7 +60,7 @@ const SKILL_CAST={
   k2(){skillBuff.blade=9;ring(P.x,P.z,3,0xff8a4d,.6);fxPillar(P.x,P.z,0xff8a4d,1,5,.8);fxShards(P.x,P.y+1,P.z,[0xffb25e,0xff6a2b],24,{v:4,up:6,g:1,l:.9,s:.1});beep(200,500,.4,'sawtooth',.18)},
   k3(d,t,o){const n=9;for(let i=0;i<n;i++)later(.05+i*.24,()=>{if(P.dead)return;const l=skillNear(17),e=l.length&&i%3!=2?pickOf(l):null,a=random()*7,r=rnd(3,11);let x=e?e.x:P.x+sin(a)*r,z=e?e.z:P.z+cos(a)*r;later(.75,meteor(x,z,()=>area(x,z,4.4,d*1.35,{...o,burn:d*.2})))})}},
  frost:{
-  k1(){skillBuff.armour=10;skillBuff.shield=maxHp()*.25+S.mag*3;const g=new T.Group(),l=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(fxIceShotG,fxIceM);g.add(m);return m});scene.add(g);ring(P.x,P.z,2.6,0x7fdcff,.6);puff(P.x,P.y+1,P.z,0xcdf3ff,18,3,.4,.8,0);beep(900,1500,.3,'triangle',.18);
+  k1(){skillBuff.armour=10;skillBuff.shield=maxHp()*.25+stat.mag*3;const g=new T.Group(),l=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(fxIceShotG,fxIceM);g.add(m);return m});scene.add(g);ring(P.x,P.z,2.6,0x7fdcff,.6);puff(P.x,P.y+1,P.z,0xcdf3ff,18,3,.4,.8,0);beep(900,1500,.3,'triangle',.18);
    if(skillArmour)skillArmour.on=false;const me=skillArmour={on:true};fxWhile((dt,q)=>{if(!me.on||skillBuff.shield<=0||P.dead)return false;const k=smooth(0,.3,q)*smooth(0,.5,skillBuff.armour);g.position.set(P.x,P.y+1.05,P.z);l.forEach((m,i)=>{const a=q*1.8+i/6*PI*2;m.position.set(sin(a)*1.05,sin(q*2+i)*.18,cos(a)*1.05);m.rotation.set(0,a,.15);m.scale.setScalar(.95*k+.01)})},()=>scene.remove(g))},
   k2(d,t,o){const m=fxIceShot();m.scale.setScalar(3.4);shoot({m,vx:sin(P.a)*27,vz:cos(P.a)*27,l:1.1,r:1.25,d:d*2.4,pierce:new Set,o:{...o,ice:1.8,slow:4,push:5},c:o.c});ring(P.x,P.z,2.2,o.c,.4);fxShake(.12);beep(1500,250,.4,'triangle',.22)},
   k3(d,t,o){const R0=9;ring(P.x,P.z,R0,o.c,.8);beep(500,180,1.2,'triangle',.2);skillZone({t:6,every:.5,act(){const{x,z}=P;area(x,z,R0,d*.42,{...o,slow:1.6});ring(x,z,R0,0x7fdcff,.55,.8);for(let i=0;i<16;i++){const a=random()*7,q=sqrt(random())*R0,X=x+sin(a)*q,Z=z+cos(a)*q;fxShards(X,ground(X,Z)+rnd(3,5.5),Z,[0xffffff,0xbff0ff],1,{v:2.5,up:-4,g:7,l:.75,s:.08,len:2})}puff(x,P.y+1.2,z,0xe6fbff,12,8,.6,.8,.5)},

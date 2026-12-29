@@ -174,8 +174,10 @@ const KIND={
    armR:{at:[.78,2.4,0],bits:[[0,1,2,3,4].map(i=>mobBit(new T.TorusGeometry(.085,.032,4,6),H,.04+i*.02,-.12-i*.17,i*.03,0,i%2*PI/2,0,1,1.25,1)),mobTube([[.13,-.95,.13],[.13,-1.25,.13]],.055,.055,H,5),mobTube([[.42,-1.08,.13],[.33,-1.28,.13],[.13,-1.36,.13],[-.07,-1.28,.13],[-.16,-1.08,.13]],.05,.05,H,4),[.42,-.16].map(x=>mobBit(cone(.09,.2,4),0x5c6472,x,-1.02,.13))]}}))},
   anim(r,t,go,w,hit){const q=sin(t*.7)*.1;r.body.rotation.z=q+hit*sin(t*5)*.35;r.body.rotation.x=-w*.55+hit*.4;r.tongue.rotation.z=-q*2.4-hit*sin(t*5+1)*.8;r.tongue.rotation.x=w*.7;r.armL.rotation.z=-.1-w*1.5+q*.6;r.armR.rotation.z=.1+w*1.5+q*.6;r.armL.rotation.x=r.armR.rotation.x=go*.3-hit*.6}}};
 const mobs=[];
+/* the tower hardens as he climbs, to keep pace with skills, gear and blessings */
+const deep=k=>S.mode=='tower'?1+k*S.floor:1;
 const spawn=(k,x,z,lvl,o={})=>{const K=KIND[k],g=new T.Group();K.make(g,o.c||0xe05bd0);const e={k,K,g,x,z,lvl,s:o.s||1,n:o.n||K.n,a:random()*7,t:rnd(0,3),cd:rnd(.6,1.6),st:'idle',slow:0,ice:0,burn:0,bt:0,hit:0,hx:x,hz:z,ph:0,boss:!!K.boss,vx:0,vz:0,born:0,adds:0,final:!!o.final};
- e.max=e.hp=round((30+14*lvl)*K.hp*(o.hp||1));e.dmg=(6+1.6*lvl)*K.dmg;e.r=K.r*e.s;g.scale.setScalar(.01);g.position.set(x,ground(x,z),z);
+ e.max=e.hp=round((30+14*lvl)*K.hp*(o.hp||1)*(S.hard?1.35:1)*deep(.014)*(K.boss?1.3:1));e.dmg=(6+1.6*lvl)*K.dmg*(S.hard?2.1:1)*deep(.01);e.r=K.r*e.s;g.scale.setScalar(.01);g.position.set(x,ground(x,z),z);
  const bg=new T.Sprite(new T.SpriteMaterial({color:0x02171d,transparent:true,opacity:.7,depthTest:false})),f=new T.Sprite(new T.SpriteMaterial({color:0xff7d5c,depthTest:false}));f.center.set(0,.5);e.bar=[bg,f];if(!K.boss){for(const q of e.bar){q.visible=false;q.renderOrder=9;scene.add(q)}f.renderOrder=10}
  const r=g.userData.rig;if(r){const lit=g.userData.skins[0],m={ph:0,x,z,go:0,st:'',hit:0,seed:random()*13,mat:mobLit,lit};lit.onBeforeRender=()=>mobAnimate(e,r,m)}
  scene.add(g);mobs.push(e);return e};
