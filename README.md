@@ -1,0 +1,43 @@
+# Wrecked
+
+A single-player 3D action RPG that runs in the browser.
+
+A storm wrecks your ship and leaves you on an island full of magic. Lift the sword, choose a power or skip it for later, and level up through the System. At level 10 a dying survivor hands you his book, and the gate opens to fifty cursed floors. The Drowned King waits on the last one, and behind him is the ship home.
+
+## Run it
+
+No build step. Serve the folder and open it:
+
+    python3 -m http.server 8000
+
+Then go to http://localhost:8000. Three.js and the fonts load from a CDN, so you need to be online the first time.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| W A S D | Move |
+| Click or J (hold to keep swinging) | Strike |
+| Space | Dodge |
+| V | Jump |
+| Q, E, R | Magic (R wakes at level 5) |
+| F | Interact |
+| C, K, B | Status, powers, book |
+| Drag, mouse wheel | Look around, zoom |
+
+Phones get an on-screen stick and buttons. Progress saves in your browser.
+
+## Code
+
+| File | What it holds |
+| --- | --- |
+| `js/data.js` | Story text, powers, curses, save data, formulas |
+| `js/scene.js`, `js/island.js` | Renderer, automatic quality, sky, island |
+| `js/ships.js`, `js/sword.js`, `js/gate.js`, `js/tower.js` | Ships, sword and shrine, gate, fifty floors |
+| `js/people.js`, `js/monsters.js`, `js/bosses.js`, `js/mobai.js` | Hero, monsters, bosses, monster behaviour |
+| `js/combat.js`, `js/fx.js` | Movement, physics, fighting, effects |
+| `js/ui.js`, `js/audio.js`, `js/game.js` | Windows, generated sound and music, main loop |
+
+## Test
+
+`tests/playthrough.py` plays the whole game with a bot. The note at the top says how to run it. Use `--checks` for the short tests only.

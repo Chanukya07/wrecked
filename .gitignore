@@ -1,0 +1,4 @@
+package/
+*.tgz
+node_modules/
+__pycache__/

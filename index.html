@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrecked</title>
+<meta name="claude:search" content="Wrecked is a single-player 3D action RPG that runs in the browser. A shipwreck survivor pulls a magic sword from a stone, kills monsters, picks a power from a catalog or skips it, and levels up through a System window. At level 10 a dying survivor hands over a book, and 50 cursed floors lead to a final boss guarding the ship home. Low-poly tropical island at dawn, playable with keyboard and mouse or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Alegreya:ital,wght@0,500;1,500&family=Grenze+Gotisch:wght@600;700&display=swap">
+<style>
+/* Two materials: things from the ship (tarred wood, sailcloth pennants, a blade)
+   and the System (cold cyan light). Warm sand is always "yours", cyan is always "it". */
+:root{--sea:#0d4a55;--deep:#062a33;--ink:#f3fbf6;--dim:#b4d3d1;--coral:#ff7d5c;--sand:#ffe0a6;--sys:#7df3e4;--curse:#e05bd0;--tar:#062a33d1;--edge:#ffffff30;--shade:0 1px 2px #02171d,0 0 5px #02171dcc;--wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 24'%3E%3Cpath d='M0 24V13C30 13 30 3 60 3s30 10 60 10 30-10 60-10 30 10 60 10v11z' fill='%230a3f4c' fill-opacity='.8'/%3E%3Cpath d='M0 13C30 13 30 3 60 3s30 10 60 10 30-10 60-10 30 10 60 10' fill='none' stroke='%23d8fff4' stroke-width='2.5'/%3E%3C/svg%3E");color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--deep);color:var(--ink);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:700;line-height:1;margin:0;text-wrap:balance}
+/* Main actions are pennants. The shape sits on ::before so the focus ring is never clipped. */
+button{position:relative;isolation:isolate;font:700 17px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--deep);background:none;border:0;border-radius:4px;min-height:46px;padding:10px 32px 10px 20px;cursor:pointer;touch-action:manipulation}
+button::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sand);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%)}
+button:hover::before{background:#fff1cf}button:active{translate:0 1px}
+button.quiet{color:var(--ink);padding:10px 18px}button.quiet::before{background:#ffffff24;clip-path:none;border-radius:4px}button.quiet:hover::before{background:#ffffff3d}
+button:focus-visible{outline:3px solid var(--sys);outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+
+<style>
+/* The name lists like a sinking hull; the water that holds the text covers its lower edge. */
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+#title h1{font-size:clamp(108px,24vw,270px);line-height:.72;color:#fff3d6;padding-left:clamp(14px,4.5vw,60px);margin-bottom:-.13em;transform-origin:20% 100%;rotate:-5deg;text-shadow:0 3px 22px #062a3366;animation:bob 9s ease-in-out infinite alternate}
+@keyframes bob{to{rotate:-3.4deg;translate:0 7px}}
+#title .water{position:relative;padding:clamp(34px,7vh,56px) clamp(20px,5vw,64px) clamp(20px,4vh,40px);background:linear-gradient(#0a3f4ccc,#062a33f5 55%)}
+#title .water::before{content:"";position:absolute;bottom:100%;left:-240px;right:0;height:24px;background:var(--wave) 0 0/240px 24px repeat-x;animation:drift 14s linear infinite}
+@keyframes drift{to{transform:translateX(240px)}}
+#title p{max-width:46ch;font:500 21px/1.4 Alegreya,Georgia,serif;margin:0 0 20px;text-wrap:pretty}
+#title #go{min-height:54px;font-size:20px;padding:12px 40px 12px 24px}
+#title small{display:block;font-size:16px;line-height:1.75;color:#cfe6e3;margin-top:18px;max-width:86ch}
+kbd{font:700 14px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);padding:2px 6px;border:1px solid #ffffff66;border-bottom-width:2px;border-radius:3px;white-space:nowrap}
+#how span{display:inline-block;margin-right:16px}
+@media(max-height:500px){#title h1{font-size:120px}#title p{font-size:18px;margin-bottom:12px}#title small{margin-top:10px;font-size:15px}}
+</style>
+<section id="title">
+  <h1>Wrecked</h1>
+  <div class="water">
+    <p>Your ship is gone. The island is not empty. Take the sword, grow strong enough for the fifty cursed floors, and win your way home.</p>
+    <div class="row"><button id="go" disabled>Loading the island</button><button id="fresh" class="quiet" hidden>Start over</button></div>
+    <small id="how"><span><kbd>W A S D</kbd> move</span><span><kbd>Click</kbd> or <kbd>J</kbd> strike</span><span><kbd>Space</kbd> dodge</span><span><kbd>V</kbd> jump</span><span><kbd>Drag</kbd> look around</span><span><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> magic</span><span><kbd>F</kbd> interact</span></small>
+  </div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+/* A window is open: the world stays, the instruments step back. */
+body.windowed #hud{visibility:hidden}
+.bar{position:relative;overflow:hidden;background:#02171d}
+.bar i,.bar em{position:absolute;inset:0 auto 0 0;display:block;width:100%}
+.bar i{transition:width .15s}
+.bar em{background:#ffe9c9;transition:width .5s .3s}
+/* health and mana are the two bevels of a blade */
+#me{position:absolute;left:0;top:12px;width:min(340px,47vw);padding:7px 14px 10px;background:var(--tar);border-radius:0 6px 6px 0}
+#me .who{display:flex;align-items:baseline;gap:10px;line-height:1.2;white-space:nowrap}
+#me .who b{font:700 25px/1 "Grenze Gotisch",Georgia,serif;color:var(--sand)}
+#jobn{font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.blade{display:flex;align-items:center;margin-top:5px}
+.grip{flex:none;width:24px;height:11px;border-radius:5px 0 0 5px;background:repeating-linear-gradient(105deg,#a9713f 0 4px,#6b451b 4px 6px)}
+.guard{flex:none;width:7px;height:44px;border-radius:3px;background:var(--sand)}
+.steel{flex:1;padding:2px 2px 2px 0;background:#d9f2ea;clip-path:polygon(0 0,calc(100% - 34px) 0,100% 64%,calc(100% - 12px) 100%,0 100%)}
+.steel .bar:first-child{height:19px}.steel .bar+.bar{height:13px;margin-top:1px}
+.steel span{position:absolute;left:8px;top:0;font-weight:800;font-size:14px;line-height:19px;text-shadow:0 0 3px #02171d,0 1px 1px #02171d}
+.steel .bar+.bar span{font-size:12.5px;line-height:13px}
+#hp{background:#cf402c}#mp{background:#1b80b5}#xp{background:var(--sand)}
+.bar.thin{height:5px;margin:6px 0 0 31px;border-radius:2px;background:#02171dcc}
+.unarmed .grip,.unarmed .guard{display:none}.unarmed .bar.thin{margin-left:0}
+.unarmed .steel{background:#8a5a36;clip-path:none;padding:2px}
+#goal{position:absolute;right:0;top:12px;width:min(320px,46vw);padding:8px 14px 10px 34px;text-align:right;background:var(--tar);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,16px 50%)}
+#goal b{display:block;font-size:18px;line-height:1.2;text-wrap:balance}#goal span{display:block;color:var(--sand);font-size:16px;line-height:1.25;margin-top:2px;text-wrap:balance}
+#foe{position:absolute;left:50%;top:121px;translate:-50%;width:min(300px,56vw);text-align:center;text-shadow:var(--shade)}
+#foe b{display:block;font-size:17px;line-height:1.2;margin-bottom:4px}
+#foe .bar{height:12px;border:2px solid #02171d;border-radius:3px}
+#fh{background:var(--curse)}
+/* wardens: a wider chain with two links, at the points where they call for help */
+#foe.boss{top:121px;width:min(560px,88vw)}
+#foe.boss b{font:700 clamp(27px,3.6vw,38px)/1 "Grenze Gotisch",Georgia,serif;color:#ffe3fa;margin-bottom:6px}
+#foe.boss .bar{height:22px;border:0;border-radius:0;box-shadow:none;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
+#foe.boss .bar i{background:linear-gradient(#f07fe2 45%,#b93aa9 45%)}
+#foe.boss .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33% - 2px),#02171d 0 calc(33% + 2px),transparent 0 calc(66% - 2px),#02171d 0 calc(66% + 2px),transparent 0)}
+#say{position:absolute;left:50%;bottom:112px;translate:-50%;width:min(680px,94vw);padding:9px 60px 11px;text-align:center;font:500 italic 21px/1.35 Alegreya,Georgia,serif;text-shadow:0 1px 2px #02171d;text-wrap:balance}
+#say:not(:empty){background:linear-gradient(90deg,#04202800,#042028d4 14% 86%,#04202800)}
+#use{position:absolute;left:50%;top:61%;translate:-50%;white-space:nowrap;font-size:18px;min-height:48px;filter:drop-shadow(0 2px 5px #02171d99)}
+#use:active{translate:-50% 1px}
+/* objective: a buoy light, or an arrow at the edge when it is out of view */
+#mark{position:absolute;left:0;top:0;width:0;height:0}
+#mark::before{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;rotate:45deg;background:var(--sand);border:4px solid #062a33;outline:2px solid var(--sand)}
+#mark.edge::before{left:-13px;top:-13px;width:26px;height:26px;rotate:var(--r);border:0;outline:0;background:var(--sand);clip-path:polygon(100% 50%,10% 0,34% 50%,10% 100%)}
+#mark span{position:absolute;top:18px;left:0;translate:-50%;padding:1px 8px;border-radius:3px;background:var(--tar);font-weight:700;font-size:15px;line-height:1.35;white-space:nowrap}
+#acts{position:absolute;left:50%;bottom:14px;translate:-50%;display:flex;gap:8px}
+#acts button{width:80px;height:86px;padding:9px 3px 4px;color:var(--ink);font-size:14px;line-height:1.05;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;border-radius:7px;text-shadow:0 1px 2px #02171d}
+#acts button::before{background:#062a33e3;clip-path:none;border-radius:7px;box-shadow:inset 0 0 0 2px var(--c,var(--edge))}
+#acts button:hover::before{background:#0d4a55eb}
+#acts button svg{order:-1;flex:none;width:36px;height:36px;z-index:1}
+#acts button span{margin:auto 0;z-index:2;text-align:center}
+#acts button kbd{position:absolute;left:5px;top:5px;border:0;padding:0;font-size:15px;color:var(--sand);z-index:1}
+#acts button small{position:absolute;right:6px;top:4px;font:800 14px/1.1 "Alegreya Sans",system-ui,sans-serif;color:#8fdcff;z-index:1}
+#acts button u{position:absolute;inset:auto 0 0;height:0;background:#02171db8;border-top:2px solid var(--c,var(--sand));text-decoration:none;z-index:1}
+#acts button u[style*="height: 0%"]{border:0}
+#acts button em{position:absolute;left:0;right:0;top:8px;text-align:center;font:800 28px/36px "Alegreya Sans",system-ui,sans-serif;z-index:2}
+#acts [data-a=sp] kbd{font-size:13px}body:not(.touch) #acts [data-a=sp] svg{width:30px;height:30px;margin-top:6px}
+#acts button.off svg{opacity:.35;filter:grayscale(1)}#acts button.off span{color:var(--dim)}#acts button.off small{color:#ffa48c}
+#acts button.ready::after{content:"";position:absolute;inset:0;border-radius:7px;box-shadow:inset 0 0 0 4px #fff,inset 0 0 22px var(--c,var(--sand));animation:ready .45s ease-out forwards}
+@keyframes ready{to{opacity:0}}
+#side{position:absolute;right:14px;bottom:14px;display:grid;grid-template-columns:auto auto;gap:8px;justify-content:end}
+#side button{display:flex;align-items:center;gap:8px;color:var(--ink);min-height:44px;padding:8px 13px 8px 11px;font-size:16px;white-space:nowrap}
+#side button::before{background:#062a33e3;clip-path:none;border-radius:6px;box-shadow:inset 0 0 0 2px var(--edge)}
+#side button:hover::before{background:#0d4a55}
+#side button::after{content:"";order:-1;flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#bS{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 21 7v10l-9 5-9-5V7z' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M7 14h10M7 10h6' stroke='black' stroke-width='2.4'/%3E%3C/svg%3E")}#bK{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 1 4 14h6l-2 9 12-14h-7z'/%3E%3C/svg%3E")}#bB{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 5C8 3 5 3 2 4v15c3-1 6-1 9 1zM13 5c3-2 6-2 9-1v15c-3-1-6-1-9 1z'/%3E%3C/svg%3E")}#bM{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}#bM.mute{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9h4l6-5v16l-6-5H3z'/%3E%3Cpath d='M16 9l6 6M22 9l-6 6' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E")}
+#side button.hot{color:var(--deep)}#side button.hot::before{background:var(--sys);box-shadow:none}
+#stick{position:absolute;left:14px;bottom:20px;width:120px;height:120px;border-radius:50%;background:#062a3399;border:2px solid #ffffff70;pointer-events:auto}
+#stick i{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:var(--sand);box-shadow:inset 0 0 0 5px #e2b974}
+.num{position:absolute;left:0;top:0;font-weight:800;font-size:23px;text-shadow:0 0 3px #02171d,0 1px 2px #02171d,0 0 6px #02171d}
+#red{position:absolute;inset:0;box-shadow:inset 0 0 130px #ff3d2e;opacity:0}
+#toast{position:absolute;left:50%;top:27%;translate:-50%;width:min(860px,100vw);padding:16px 20px 20px;text-align:center;font:700 clamp(44px,7vw,76px)/.95 "Grenze Gotisch",Georgia,serif;color:#fff3d6;text-shadow:0 2px 3px #02171d;background:radial-gradient(closest-side,#042028cc 30%,#04202800);opacity:0;transition:opacity .35s}
+#toast small{display:block;max-width:34ch;margin:8px auto 0;font:500 20px/1.3 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);text-wrap:balance}
+body:not(.touch) #stick,body:not(.touch) .t{display:none}
+#badge{display:none;position:absolute;left:28px;top:-8px;min-width:24px;padding:0 5px;border-radius:12px;background:var(--coral);color:#02171d;font-weight:800;font-size:16px;line-height:24px;text-align:center;z-index:2}
+/* less width: the side buttons become icons */
+@media(max-width:1200px){
+ #side{grid-template-columns:44px 44px;gap:6px}
+ #side button{width:44px;padding:0;justify-content:center;font-size:0;gap:0}
+ #side button::after{width:24px;height:24px}
+ #badge:not(:empty){display:block}
+ #acts button{width:72px}
+}
+/* thumbs: strike largest in the corner, magic in a row above it */
+.touch #acts{left:auto;right:12px;translate:none;width:214px;height:166px;display:block}
+.touch #acts button{position:absolute;width:66px;height:66px;padding:5px 2px 3px;gap:1px;font-size:13px;line-height:1}
+.touch #acts button svg{width:30px;height:30px}.touch #acts button em{top:3px;font-size:25px}
+.touch #acts kbd{display:none}
+.touch #acts [data-a=j]{right:0;bottom:0;width:92px;height:92px;font-size:15px}.touch #acts [data-a=j] svg{width:52px;height:52px}
+.touch #acts [data-a=sp]{right:100px;bottom:0;width:72px;height:72px}
+.touch #acts [data-a=q]{right:0;bottom:100px}.touch #acts [data-a=e]{right:74px;bottom:100px}.touch #acts [data-a=r]{right:148px;bottom:100px}
+.touch #say{bottom:192px}
+@media(max-width:600px){
+ #me,#goal{width:calc(100vw - 122px);max-width:300px}
+ #goal{right:auto;left:0;top:121px;text-align:left;padding:7px 30px 8px 14px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%)}
+ #goal b{font-size:17px}#goal span{font-size:15px}#goal b,#goal span{text-wrap:pretty}
+ #side{top:12px;bottom:auto;right:12px}
+ #foe,#foe.boss{top:212px}#toast{top:33%}
+ #say{font-size:19px;padding:8px 34px 10px;width:100vw}
+ #use{top:57%}
+}
+@media(max-height:500px){
+ #me,#goal{width:min(290px,33vw)}#goal span{font-size:15px}
+ .touch #side{top:12px;bottom:auto;right:auto;left:50%;translate:-50%;grid-template-columns:repeat(4,44px)}
+ #foe,#foe.boss{top:64px}#foe,#foe.boss{width:30vw}#foe.boss b{font-size:24px}#toast{top:32%;width:44vw;padding:8px;font-size:36px}#toast small{font-size:17px}
+ .touch #say{bottom:10px;left:calc(50% - 46px);width:calc(100vw - 384px);padding:6px 24px;font-size:17px}
+ #use{top:56%}
+}
+</style>
+<div id="hud" hidden>
+  <div id="red"></div>
+  <div id="nums"></div>
+  <div id="mark" hidden><span id="md"></span></div>
+  <div id="me"><div class="who"><b id="lv">Level 1</b> <span id="jobn">No job</span></div>
+    <div class="blade"><div class="grip"></div><div class="guard"></div><div class="steel">
+      <div class="bar"><em id="hpGhost"></em><i id="hp"></i><span id="hpNum"></span></div><div class="bar"><i id="mp"></i><span id="mpNum"></span></div></div></div>
+    <div class="bar thin"><i id="xp"></i></div></div>
+  <div id="goal"><b id="gt"></b><span id="gs"></span></div>
+  <div id="foe" hidden><b id="fn"></b><div class="bar"><em id="fhGhost"></em><i id="fh"></i></div></div>
+  <div id="toast"></div>
+  <div id="say" aria-live="polite"></div>
+  <button id="use" hidden></button>
+  <div id="stick"><i></i></div>
+  <div id="acts"></div>
+  <div id="side"><button id="bS">Status (C)</button><button id="bK" hidden>Powers (K)</button><button id="bB" hidden>Book (B)</button><button id="bM">Sound on</button><span id="badge"></span></div>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;display:grid;place-items:safe center;padding:14px;background:#042028a6;overflow:auto;touch-action:pan-y}
+/* the System: light, not matter */
+#sys>div{position:relative;width:min(520px,100%);padding:22px 26px;background:linear-gradient(#7df3e4,#7df3e4) 0 0/100% 5px no-repeat,repeating-linear-gradient(#7df3e40d 0 1px,transparent 1px 4px),#042a33f7;clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);animation:sys .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes sys{from{clip-path:polygon(0 49%,100% 49%,100% 51%,100% 51%,0 51%)}}
+#sys h2{font:800 27px/1.1 "Alegreya Sans",system-ui,sans-serif;color:var(--sys)}
+#sys .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap}
+#sys .top span{font-weight:700;font-size:18px}
+#sys dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:2px 14px;margin:14px 0 16px}
+#sys dl div{display:flex;flex-direction:column}
+#sys dt{color:var(--dim);font-size:15px;line-height:1.3}#sys dd{margin:0;font-weight:700;font-size:18px;line-height:1.2}
+.pts{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:5px 5px 5px 14px;background:#7df3e424;font-weight:700;font-size:18px}
+.pts b{font-size:27px;color:var(--sys);margin-right:4px;vertical-align:-2px}
+.pts.none{background:none;padding-left:0;color:var(--dim);font-weight:500;font-size:16px}
+.st{display:grid;grid-template-columns:1fr 38px 52px 52px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #7df3e438}
+.st span{font-weight:700;font-size:18px;line-height:1.2}
+.st small{display:block;color:var(--dim);font-weight:500;font-size:15px;line-height:1.25}.st>b{font-size:25px;line-height:1;text-align:right}
+#sys button{color:#042a33;padding-right:20px}#sys .st button{padding:0}#sys button::before{background:var(--sys);clip-path:none;border-radius:2px}#sys button:hover::before{background:#c8fff7}
+#sys button.quiet{color:var(--sys)}#sys button.quiet::before{background:none;box-shadow:inset 0 0 0 2px #7df3e499}#sys button.quiet:hover::before{background:#7df3e429}
+#sys button:focus-visible{outline-color:#fff;outline-offset:2px}
+.st button{min-height:46px;padding:0;font-size:26px}.st button.quiet{font-size:16px}
+.st.up>b{animation:up .3s}@keyframes up{from{color:var(--sys);scale:1.45}}
+#sys p{margin:12px 0;color:var(--dim);font-size:15px;line-height:1.3}
+@media(max-width:480px){#sys>div{padding:20px 16px 22px}.st{grid-template-columns:1fr 32px 48px 48px;gap:6px}}
+</style>
+<section id="sys" class="modal" hidden role="dialog" aria-modal="true" aria-label="System window"><div></div></section>
+
+<style>
+/* five signal banners hung from a spar; the chosen one drops */
+#cat{background:#042028c4}
+#cat>div{width:min(1040px,100%)}
+#cat header{display:flex;gap:6px 32px;flex-wrap:wrap;align-items:end;justify-content:space-between;margin-bottom:14px}
+#cat h2{font-size:clamp(40px,6vw,66px);color:#fff3d6}#cat header p{margin:0;flex:1 1 340px;max-width:58ch;text-wrap:pretty}
+#cards{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:9px 14px 0;margin-bottom:38px}
+#cards::before{content:"";position:absolute;left:0;right:0;top:0;height:13px;border-radius:7px;background:linear-gradient(#b87c49 40%,#7a4d28 40%)}
+#cards button{--cut:polygon(0 0,100% 0,100% 100%,50% calc(100% - 26px),0 100%);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:14px 14px 42px;color:#fff;font-weight:500;font-size:16px;line-height:1.25;border-radius:0;transition:margin .22s cubic-bezier(.2,.9,.3,1.3)}
+#cards button::before{background:var(--b);clip-path:var(--cut);filter:brightness(.72) saturate(.85)}
+#cards button:hover::before{background:var(--b);filter:brightness(.95)}
+#cards button[aria-pressed=true]{margin-bottom:-24px;padding-bottom:66px}
+#cards button[aria-pressed=true]::before{background:#fff3d6;filter:none}
+#cards button[aria-pressed=true]::after{content:"";position:absolute;inset:0 5px 8px;z-index:-1;background:var(--b);clip-path:var(--cut)}
+#cards svg{width:min(100%,150px);aspect-ratio:1/.95;display:block;margin:0 auto}
+#cards strong{font:700 clamp(28px,3.4vw,38px)/1 "Grenze Gotisch",Georgia,serif;margin:8px 0 5px}
+#pick{display:flex;gap:14px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#062a33f2;border-radius:6px;padding:14px 18px}
+#pinfo{margin:0;flex:1 1 400px;display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;line-height:1.3}
+#pinfo b{display:block;font-size:19px;color:var(--c)}#pinfo small{display:block;font-size:15px;color:var(--dim);margin-top:1px}
+@media(max-width:620px){
+ #cat{padding:12px}#cat header{margin-bottom:10px}#cat header p{font-size:16px;line-height:1.3;flex-basis:100%}
+ #cards{grid-template-columns:1fr;gap:6px;padding:0 0 0 7px;margin-bottom:12px}
+ #cards::before{right:auto;top:-4px;bottom:-4px;width:11px;height:auto;background:linear-gradient(90deg,#b87c49 40%,#7a4d28 40%)}
+ #cards button{--cut:polygon(0 0,100% 0,calc(100% - 18px) 50%,100% 100%,0 100%);display:grid;grid-template-columns:52px 1fr;gap:0 12px;align-content:center;min-height:62px;padding:5px 30px 6px 14px;margin-right:34px;font-size:15px;line-height:1.15;transition:margin .2s}
+ #cards button[aria-pressed=true]{margin:0;padding-bottom:6px}
+ #cards button[aria-pressed=true]::after{inset:4px 7px 4px 0}
+ #cards svg{grid-row:1/3;width:52px;align-self:center}#cards strong{font-size:27px;margin:0;align-self:end}
+ #pick{padding:12px 14px}#pinfo{flex-basis:100%;gap:8px 16px;font-size:15px;line-height:1.25}#pinfo b{font-size:17px}#pick .row{width:100%}#take{flex:1}
+}
+@media(max-height:500px){#cards svg{width:64px}#cards button{padding-top:12px;font-size:14px}}
+</style>
+<section id="cat" class="modal" hidden role="dialog" aria-modal="true" aria-label="Catalog of powers"><div>
+  <header><h2>Choose your power</h2><p id="rank"></p></header>
+  <div id="cards"></div>
+  <div id="pick"><div id="pinfo" aria-live="polite"></div><div class="row"><button id="take">Take this power</button><button id="skip" class="quiet">Skip for later</button></div></div>
+</div></section>
+
+<style>
+/* a logbook that has been in the sea: stained, bound on the left */
+#book>div{position:relative;width:min(620px,100%);padding:clamp(28px,5vw,48px) clamp(22px,5vw,50px) 26px clamp(40px,8vw,72px);color:#33230f;font:500 21px/1.5 Alegreya,Georgia,serif;border-radius:4px 12px 12px 4px;background:radial-gradient(circle at 88% 12%,transparent 78px,#8b5f2a38 80px 84px,transparent 88px),radial-gradient(circle at 96% 20%,transparent 50px,#8b5f2a2b 52px 55px,transparent 58px),linear-gradient(90deg,#4a2d12 0 16px,#7d5a2c 16px,#dcc48f 44px,#e6d2a2 90px);box-shadow:4px 3px 0 #c9ae78,8px 6px 0 #b59660,0 18px 50px #02171d}
+#book h2{font-size:clamp(38px,8vw,50px);margin-bottom:14px}
+#book p{margin:0 0 18px;min-height:7.6em;text-wrap:pretty}
+#book p::first-letter{font:700 3.3em/.72 "Grenze Gotisch",Georgia,serif;float:left;padding:.07em .08em 0 0;color:#7a2d16}
+#book .row{justify-content:space-between}#book .row span{font-size:17px;color:#5b3f1a}
+#book button{color:#fff2d2}#book button::before{background:#5b3a17}#book button:hover::before{background:#744c21}
+#book button.quiet{color:#33230f}#book button.quiet::before{background:#5b3a1729}#book button.quiet:hover::before{background:#5b3a1745}#book button:focus-visible{outline-color:#7a2d16}
+#end>div{position:relative;width:min(600px,100%);text-align:center}
+#end h2{font-size:clamp(68px,13vw,128px);line-height:.8;color:#fff3d6}#end .row{justify-content:center}
+#end p{margin:36px 0 24px;font:500 21px/1.45 Alegreya,Georgia,serif;text-wrap:balance}
+/* someone speaks: keep the scene in view and answer from below */
+#end.talk{place-items:end center;padding:0;background:linear-gradient(#04202800 45%,#042028b3)}
+#end.talk>div{width:100%;padding:22px max(20px,50vw - 340px) 26px;text-align:left;background:#062a33f2;border-top:4px solid var(--sand)}
+#end.talk h2{font-size:30px;line-height:1;color:var(--sand)}#end.talk p{margin:8px 0 14px;min-height:2.8em;font:500 italic 24px/1.4 Alegreya,Georgia,serif;text-wrap:pretty}#end.talk .row{justify-content:flex-end}
+/* death: the tide comes in over the view */
+#end.fell{background:none;overflow:hidden}
+#end.fell::before,#end.fell::after{content:"";position:fixed;left:-240px;right:0;animation:tide 1.5s cubic-bezier(.2,.7,.2,1) backwards}
+#end.fell::before{top:16vh;bottom:0;background:linear-gradient(#0a3f4ccc,#03191ff7 70%)}
+#end.fell::after{top:calc(16vh - 24px);height:24px;background:var(--wave) 0 0/240px 24px repeat-x}
+#end.fell>div{z-index:1;animation:rise .5s .7s backwards}
+@keyframes tide{from{transform:translate(200px,90vh)}}@keyframes rise{from{opacity:0}}
+/* home: the title sank, this word floats */
+#end.home{--line:max(46vh,150px);place-items:start center;background:linear-gradient(#2f8fa8,#f3b99a calc(var(--line) - 60px),#ffe0a6 var(--line),#0a3f4c var(--line),#062a33 90%)}
+#end.home::after{content:"";position:absolute;left:-240px;right:0;top:calc(var(--line) - 12px);height:24px;background:var(--wave) 0 0/240px 24px repeat-x;animation:drift 14s linear infinite}
+#end.home{overflow-x:hidden}
+#end.home>div{padding-top:calc(var(--line) - 14px)}
+#end.home h2{--f:clamp(110px,24vw,220px);position:absolute;left:0;right:0;top:calc(var(--line) - 14px - var(--f)*.77);font-size:var(--f);color:#062a33}
+#end.home p{margin-top:44px}#end.home .row{position:relative;z-index:1}
+@media(max-width:480px){#book .row span{order:-1;flex-basis:100%}}
+</style>
+<section id="book" class="modal" hidden role="dialog" aria-modal="true" aria-label="The survivor's book"><div></div></section>
+<section id="end" class="modal" hidden role="dialog" aria-modal="true" aria-label="Message"><div></div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/island.js"></script>
+<script src="js/ships.js"></script>
+<script src="js/sword.js"></script>
+<script src="js/gate.js"></script>
+<script src="js/people.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/monsters.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/mobai.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tower.js"></script>
+<script src="js/game.js"></script>
+
+</body>
+</html>
