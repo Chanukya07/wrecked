@@ -50,7 +50,7 @@ kbd{font:700 14px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);paddin
   <div class="water">
     <p>Your ship is gone. The island is not empty. Take the sword, grow strong enough for the fifty cursed floors, and win your way home.</p>
     <div class="row"><button id="go" disabled>Loading the island</button><button id="fresh" class="quiet" hidden>Start over</button></div>
-    <small id="how"><span><kbd>W A S D</kbd> move</span><span><kbd>Click</kbd> or <kbd>J</kbd> strike</span><span><kbd>Space</kbd> dodge</span><span><kbd>V</kbd> jump</span><span><kbd>Drag</kbd> look around</span><span><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> magic</span><span><kbd>F</kbd> interact</span></small>
+    <small id="how"><span><kbd>W A S D</kbd> move</span><span><kbd>Click</kbd> or <kbd>J</kbd> strike</span><span><kbd>Space</kbd> dodge</span><span><kbd>V</kbd> jump</span><span><kbd>Drag</kbd> look around</span><span><kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd> magic, more as you level</span><span><kbd>F</kbd> interact</span></small>
   </div>
 </section>
 
@@ -100,7 +100,7 @@ body.windowed #hud{visibility:hidden}
 #mark::before{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;rotate:45deg;background:var(--sand);border:4px solid #062a33;outline:2px solid var(--sand)}
 #mark.edge::before{left:-13px;top:-13px;width:26px;height:26px;rotate:var(--r);border:0;outline:0;background:var(--sand);clip-path:polygon(100% 50%,10% 0,34% 50%,10% 100%)}
 #mark span{position:absolute;top:18px;left:0;translate:-50%;padding:1px 8px;border-radius:3px;background:var(--tar);font-weight:700;font-size:15px;line-height:1.35;white-space:nowrap}
-#acts{position:absolute;left:50%;bottom:14px;translate:-50%;display:flex;gap:8px}
+#acts{position:absolute;left:0;right:0;width:max-content;max-width:calc(100vw - 16px);margin-inline:auto;bottom:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #acts button{width:80px;height:86px;padding:9px 3px 4px;color:var(--ink);font-size:14px;line-height:1.05;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden;border-radius:7px;text-shadow:0 1px 2px #02171d}
 #acts button::before{background:#062a33e3;clip-path:none;border-radius:7px;box-shadow:inset 0 0 0 2px var(--c,var(--edge))}
 #acts button:hover::before{background:#0d4a55eb}
@@ -131,22 +131,25 @@ body.windowed #hud{visibility:hidden}
 body:not(.touch) #stick,body:not(.touch) .t{display:none}
 #badge{display:none;position:absolute;left:28px;top:-8px;min-width:24px;padding:0 5px;border-radius:12px;background:var(--coral);color:#02171d;font-weight:800;font-size:16px;line-height:24px;text-align:center;z-index:2}
 /* less width: the side buttons become icons */
-@media(max-width:1200px){
+@media(max-width:1500px){
  #side{grid-template-columns:44px 44px;gap:6px}
  #side button{width:44px;padding:0;justify-content:center;font-size:0;gap:0}
  #side button::after{width:24px;height:24px}
  #badge:not(:empty){display:block}
- #acts button{width:72px}
+ #acts button{width:72px;font-size:13px;letter-spacing:-.2px}
 }
+@media(max-width:1020px){body:not(.touch) #acts{gap:5px}body:not(.touch) #acts button{width:62px;font-size:13px}body.manyacts:not(.touch) #side{bottom:112px}}
+@media(max-width:690px){body.manyacts:not(.touch) #acts button{width:54px;height:80px;font-size:13px}}
 /* thumbs: strike largest in the corner, magic in a row above it */
-.touch #acts{left:auto;right:12px;translate:none;width:214px;height:166px;display:block}
+.touch #acts{left:auto;right:12px;margin:0;width:214px;height:166px;display:block}
 .touch #acts button{position:absolute;width:66px;height:66px;padding:5px 2px 3px;gap:1px;font-size:13px;line-height:1}
 .touch #acts button svg{width:30px;height:30px}.touch #acts button em{top:3px;font-size:25px}
 .touch #acts kbd{display:none}
 .touch #acts [data-a=j]{right:0;bottom:0;width:92px;height:92px;font-size:15px}.touch #acts [data-a=j] svg{width:52px;height:52px}
 .touch #acts [data-a=sp]{right:100px;bottom:0;width:72px;height:72px}
 .touch #acts [data-a=q]{right:0;bottom:100px}.touch #acts [data-a=e]{right:74px;bottom:100px}.touch #acts [data-a=r]{right:148px;bottom:100px}
-.touch #say{bottom:192px}
+.touch #acts [data-a=k1]{right:74px;bottom:174px}.touch #acts [data-a=k2]{right:148px;bottom:174px}.touch #acts [data-a=k3]{right:0;bottom:248px}.touch #acts [data-a=swap]{right:74px;bottom:248px}
+.touch #say{bottom:192px}.touch.manyacts #say{bottom:340px}
 @media(max-width:600px){
  #me,#goal{width:calc(100vw - 122px);max-width:300px}
  #goal{right:auto;left:0;top:121px;text-align:left;padding:7px 30px 8px 14px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%)}
@@ -160,7 +163,8 @@ body:not(.touch) #stick,body:not(.touch) .t{display:none}
  #me,#goal{width:min(290px,33vw)}#goal span{font-size:15px}
  .touch #side{top:12px;bottom:auto;right:auto;left:50%;translate:-50%;grid-template-columns:repeat(4,44px)}
  #foe,#foe.boss{top:64px}#foe,#foe.boss{width:30vw}#foe.boss b{font-size:24px}#toast{top:32%;width:44vw;padding:8px;font-size:36px}#toast small{font-size:17px}
- .touch #say{bottom:10px;left:calc(50% - 46px);width:calc(100vw - 384px);padding:6px 24px;font-size:17px}
+ .touch #acts [data-a=k3]{right:222px;bottom:100px}.touch #acts [data-a=swap]{right:222px;bottom:174px}
+ .touch #say,.touch.manyacts #say{bottom:10px;left:calc(50% - 46px);width:calc(100vw - 384px);padding:6px 24px;font-size:17px}
  #use{top:56%}
 }
 </style>
@@ -215,7 +219,7 @@ body:not(.touch) #stick,body:not(.touch) .t{display:none}
 #cat>div{width:min(1040px,100%)}
 #cat header{display:flex;gap:6px 32px;flex-wrap:wrap;align-items:end;justify-content:space-between;margin-bottom:14px}
 #cat h2{font-size:clamp(40px,6vw,66px);color:#fff3d6}#cat header p{margin:0;flex:1 1 340px;max-width:58ch;text-wrap:pretty}
-#cards{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:9px 14px 0;margin-bottom:38px}
+#cards{position:relative;display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:12px;padding:9px 14px 0;margin-bottom:38px}
 #cards::before{content:"";position:absolute;left:0;right:0;top:0;height:13px;border-radius:7px;background:linear-gradient(#b87c49 40%,#7a4d28 40%)}
 #cards button{--cut:polygon(0 0,100% 0,100% 100%,50% calc(100% - 26px),0 100%);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:14px 14px 42px;color:#fff;font-weight:500;font-size:16px;line-height:1.25;border-radius:0;transition:margin .22s cubic-bezier(.2,.9,.3,1.3)}
 #cards button::before{background:var(--b);clip-path:var(--cut);filter:brightness(.72) saturate(.85)}
@@ -226,7 +230,9 @@ body:not(.touch) #stick,body:not(.touch) .t{display:none}
 #cards svg{width:min(100%,150px);aspect-ratio:1/.95;display:block;margin:0 auto}
 #cards strong{font:700 clamp(28px,3.4vw,38px)/1 "Grenze Gotisch",Georgia,serif;margin:8px 0 5px}
 #pick{display:flex;gap:14px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#062a33f2;border-radius:6px;padding:14px 18px}
-#pinfo{margin:0;flex:1 1 400px;display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;line-height:1.3}
+#pinfo{margin:0;flex:1 1 560px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 22px;line-height:1.25;font-size:16px}
+#pinfo .later b{color:var(--dim)}
+#cat.view>div,#cat.hidden>div{width:min(860px,100%)}#cat.view #cards,#cat.view #cards button svg{max-width:460px}#cat.view #cards svg{width:min(100%,110px)}
 #pinfo b{display:block;font-size:19px;color:var(--c)}#pinfo small{display:block;font-size:15px;color:var(--dim);margin-top:1px}
 @media(max-width:620px){
  #cat{padding:12px}#cat header{margin-bottom:10px}#cat header p{font-size:16px;line-height:1.3;flex-basis:100%}
@@ -236,7 +242,7 @@ body:not(.touch) #stick,body:not(.touch) .t{display:none}
  #cards button[aria-pressed=true]{margin:0;padding-bottom:6px}
  #cards button[aria-pressed=true]::after{inset:4px 7px 4px 0}
  #cards svg{grid-row:1/3;width:52px;align-self:center}#cards strong{font-size:27px;margin:0;align-self:end}
- #pick{padding:12px 14px}#pinfo{flex-basis:100%;gap:8px 16px;font-size:15px;line-height:1.25}#pinfo b{font-size:17px}#pick .row{width:100%}#take{flex:1}
+ #pick{padding:12px 14px}#pinfo{flex-basis:100%;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:15px;line-height:1.25}#pinfo b{font-size:17px}#pick .row{width:100%}#take{flex:1}
 }
 @media(max-height:500px){#cards svg{width:64px}#cards button{padding-top:12px;font-size:14px}}
 </style>
@@ -295,6 +301,7 @@ body:not(.touch) #stick,body:not(.touch) .t{display:none}
 <script src="js/bosses.js"></script>
 <script src="js/mobai.js"></script>
 <script src="js/combat.js"></script>
+<script src="js/skills.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/tower.js"></script>
 <script src="js/game.js"></script>

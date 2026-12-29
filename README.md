@@ -20,12 +20,17 @@ Then go to http://localhost:8000. Three.js and the fonts load from a CDN, so you
 | Click or J (hold to keep swinging) | Strike |
 | Space | Dodge |
 | V | Jump |
-| Q, E, R | Magic (R wakes at level 5) |
+| Q, E, R, T, G, X | Magic (R wakes at level 5, T at 8, G at 15, X at 25) |
+| Z | Swap between two jobs, from level 10 |
 | F | Interact |
 | C, K, B | Status, powers, book |
 | Drag, mouse wheel | Look around, zoom |
 
 Phones get an on-screen stick and buttons. Progress saves in your browser.
+
+## Jobs
+
+Flame, Frost, Storm, Shadow and Nature each have five skills and one gift that is always on. The longer you wait to choose, the stronger the job. At level 10 you may take a second one. There is also a reward for reaching level 10 without choosing at all.
 
 ## Code
 
@@ -35,7 +40,7 @@ Phones get an on-screen stick and buttons. Progress saves in your browser.
 | `js/scene.js`, `js/island.js` | Renderer, automatic quality, sky, island |
 | `js/ships.js`, `js/sword.js`, `js/gate.js`, `js/tower.js` | Ships, sword and shrine, gate, fifty floors |
 | `js/people.js`, `js/monsters.js`, `js/bosses.js`, `js/mobai.js` | Hero, monsters, bosses, monster behaviour |
-| `js/combat.js`, `js/fx.js` | Movement, physics, fighting, effects |
+| `js/combat.js`, `js/skills.js`, `js/fx.js` | Movement, physics, fighting, skills and jobs, effects |
 | `js/ui.js`, `js/audio.js`, `js/game.js` | Windows, generated sound and music, main loop |
 
 ## Test

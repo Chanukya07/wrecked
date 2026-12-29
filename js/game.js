@@ -10,17 +10,19 @@ const findUse=()=>{if(P.rise>0||P.dead)return null;if(S.mode=='tower'){if(portal
  if(near(P,GATE.x,GATE.z+2)<4.6)return S.book?[S.best>1?'Enter the gate to floor '+S.best:'Enter the gate',()=>enterFloor(clamp(S.best||1,1,50))]:['Push the gate',()=>say(S.lvl<10?'The runes burn: level 10. It does not move.':'It gives a little. A voice behind you groans.')];
  if(!S.sword&&near(P,WRECK.x+4,WRECK.z-6)<5)return['Search the wreck',()=>say('Split timbers and salt. Nothing here will ever float again.')];return null};
 const lift=()=>{S.sword=true;stuck.visible=false;blade.visible=true;beam.visible=false;const y=P.y;fxAwaken();chord([262,392,523,784],1.2);toast('The sword wakes','Click or J to strike. Q to send a wave of light');buildActs();save();for(const a of[.5,-.6])spawn('gloop',SWORD.x+sin(a+PI)*13,SWORD.z+cos(a+PI)*13,1).st='chase'};
-const ACT=[['j','J','Strike',strike,1],['sp','␣','Dodge',dodge,1],['v','V','Jump',jump,1],['q','Q','Light wave',wave],['e','E','',castE],['r','R','',castR]];
-const buildActs=()=>{const J=JOBS[S.job],touch=document.body.classList.contains('touch');$('acts').replaceChildren(...ACT.filter(a=>(a[0]!='q'||S.sword)&&(!'er'.includes(a[0])||J)).map(a=>{const k=a[0],b=document.createElement('button');b.dataset.a=k;b.innerHTML='<kbd></kbd><span></span><u></u>';b.children[0].textContent=a[1];b.children[1].textContent='er'.includes(k)?J[k][0]:a[2];if('er'.includes(k))b.style.setProperty('--c',J.css);b.tabIndex=-1;
+const ACT=[['j','J','Strike',strike,1],['sp','␣','Dodge',dodge,1],['v','V','Jump',jump,1],['q','Q','Light wave',wave],['e','E','',castE],['r','R','',castR],['k1','T','',()=>castSkill('k1')],['k2','G','',()=>castSkill('k2')],['k3','X','',()=>castSkill('k3')],['swap','Z','Swap',swapJob]];
+/* the bar shows what is awake, and the next skill to come */
+const actShown=k=>{const J=JOBS[S.job];if(k=='q')return S.sword;if(k=='swap')return !!S.job2;if(!SKILL_LV[k])return true;if(!J)return false;const next=SKILLS.find(n=>SKILL_LV[n]>S.lvl);return SKILL_LV[k]<=S.lvl||k==next};
+const buildActs=()=>{const J=JOBS[S.job],touch=document.body.classList.contains('touch');$('acts').replaceChildren(...ACT.filter(a=>actShown(a[0])).map(a=>{const k=a[0],b=document.createElement('button');b.dataset.a=k;b.innerHTML='<kbd></kbd><span></span><u></u>';b.children[0].textContent=a[1];b.children[1].textContent=SKILL_LV[k]?J[k][0]:k=='swap'?JOBS[S.job2].n:a[2];if(SKILL_LV[k])b.style.setProperty('--c',J.css);if(k=='swap')b.style.setProperty('--c',JOBS[S.job2].css);b.tabIndex=-1;
   if(k=='v'&&touch){b.style.right='0';b.style.bottom='174px'} /* above the light wave, within reach of the thumb */
   b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(!run||modal)return;if(k=='j'&&S.sword){keys.KeyJ=true;holdId=e.pointerId}a[3]()};return b}));
- $('bB').hidden=!S.book;$('bK').hidden=!S.sys||!!S.job};
+ document.body.classList.toggle('manyacts',$('acts').children.length>7);$('bB').hidden=!S.book;$('bK').hidden=!S.sys};
 let holdId=null; /* the finger that holds Strike */
 /* write to the page only when something changed: untouched text costs the browser nothing */
 const putText=(e,t)=>{if(e.put_!==t){e.put_=t;e.textContent=t}},putWidth=(e,k)=>{const w=(clamp(k,0,1)*100).toFixed(1)+'%';if(e.wide_!==w){e.wide_=w;e.style.width=w}},putHidden=(e,h)=>{if(e.hidden!=h)e.hidden=h};
 const hudAt={};for(const k of['hp','mp','xp','lv','jobn','bS','acts','gt','gs','use','foe','fn','fh','mark','md','nums','say','toast','red'])hudAt[k]=$(k);
-const hud=()=>{const H=hudAt;putWidth(H.hp,S.hp/maxHp());putWidth(H.mp,S.mp/maxMp());putWidth(H.xp,S.xp/need(S.lvl));putText(H.lv,'Level '+S.lvl);putText(H.jobn,S.job?S.rankName+' '+JOBS[S.job].n:'No job');const hot=S.pts>0&&S.sys;H.bS.classList.toggle('hot',hot);putText(H.bS,hot?`Status: ${S.pts} points`:'Status (C)');
- for(const b of H.acts.children){const k=b.dataset.a,J=JOBS[S.job],cd=k=='sp'?P.rcd/.75:k=='q'?P.q/1.3:k=='e'?P.e/J.e[3]:k=='r'?P.r/J.r[3]:0,c=k=='q'?9:'er'.includes(k)?J[k][2]:0,h=round(clamp(cd,0,1)*100)+'%';if(b.cool_!==h){b.cool_=h;b.children[2].style.height=h}b.classList.toggle('off',S.mp<c||(k=='r'&&S.lvl<5))}
+const hud=()=>{const H=hudAt;putWidth(H.hp,S.hp/maxHp());putWidth(H.mp,S.mp/maxMp());putWidth(H.xp,S.xp/need(S.lvl));putText(H.lv,'Level '+S.lvl);putText(H.jobn,S.job2&&document.body.classList.contains('touch')?JOBS[S.job].n:jobName());const hot=S.pts>0&&S.sys;H.bS.classList.toggle('hot',hot);putText(H.bS,hot?`Status: ${S.pts} points`:'Status (C)');
+ for(const b of H.acts.children){const k=b.dataset.a,J=JOBS[S.job],cd=k=='sp'?P.rcd/.75:k=='q'?P.q/1.3:SKILL_LV[k]?P[k]/J[k][3]:0,c=k=='q'?9:SKILL_LV[k]?J[k][2]:0,h=round(clamp(cd,0,1)*100)+'%';if(b.cool_!==h){b.cool_=h;b.children[2].style.height=h}b.classList.toggle('off',S.mp<c||S.lvl<SKILL_LV[k])}
  const g=goalNow();putText(H.gt,g[0]);putText(H.gs,g[2]);mark(g[1]);
  use=modal?null:findUse();putHidden(H.use,!use);if(use)putText(H.use,use[0]+(document.body.classList.contains('touch')?'':' (F)'));
  const f=foe&&foeT>0?foe:null;putHidden(H.foe,!f);if(f){putText(H.fn,`${f.n}, level ${f.lvl}`);putWidth(H.fh,f.hp/f.max)}};
@@ -29,9 +31,9 @@ const project=(x,y,z)=>{v3.set(x,y,z).project(cam);return[(v3.x+1)/2*innerWidth,
 const mark=t=>{const m=$('mark');m.hidden=!t||!!modal;if(!t)return;const d=near(P,t.x,t.z);if(d<4){m.hidden=true;return}let[x,y,f]=project(t.x,ground(t.x,t.z)+3.4,t.z);if(!f){x=innerWidth-x;y=innerHeight}m.style.transform=`translate(${clamp(x,30,innerWidth-30)}px,${clamp(y,130,innerHeight-150)}px)`;$('md').textContent=round(d)+' m'};
 
 /* ---------- input ---------- */
-const press=c=>{if(!run)return;if(modal){if(c=='Escape'&&(modal=='sys'||modal=='book'))close();else if(modal=='cat'){const n='12345'.indexOf(c.replace('Digit',''));if(c.startsWith('Digit')&&n>=0)choose(Object.keys(JOBS)[n]);if(c=='Escape')$('skip').click()}else if(modal=='sys'&&c=='KeyC')close();return}
+const press=c=>{if(!run)return;if(modal){if(c=='Escape'&&(modal=='sys'||modal=='book'))close();else if(modal=='cat'){const n='12345'.indexOf(c.replace('Digit',''));if(c.startsWith('Digit')&&n>=0&&catList()[n])choose(catList()[n]);if(c=='KeyK'&&catMode=='view')close();if(c=='Escape')$('skip').click()}else if(modal=='sys'&&c=='KeyC')close();return}
  if(P.dead)return;
- ({KeyJ:strike,Space:dodge,KeyV:jump,KeyQ:wave,KeyE:castE,KeyR:castR,KeyF:()=>use&&use[1](),KeyC:()=>status(),KeyK:()=>catalog(),KeyB:()=>S.book&&readBook()})[c]?.()};
+ ({KeyJ:strike,Space:dodge,KeyV:jump,KeyQ:wave,KeyE:castE,KeyR:castR,KeyT:()=>castSkill('k1'),KeyG:()=>castSkill('k2'),KeyX:()=>castSkill('k3'),KeyZ:swapJob,KeyF:()=>use&&use[1](),KeyC:()=>status(),KeyK:()=>catalog(),KeyB:()=>S.book&&readBook()})[c]?.()};
 const letGo=()=>{for(const k in keys)keys[k]=false;P.buf=null;drag=null;holdId=null;sid=null;stick.x=stick.y=0;$('stick').firstElementChild.style.transform=''};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(run&&!modal&&/^(Space|Arrow)/.test(e.code))e.preventDefault();
  if(e.repeat){if(run&&!modal)keys[e.code]=true;return} /* a key held through a window works again once it closes */
@@ -63,7 +65,7 @@ const simRound=(e,x0,z0,dt)=>{if(e.round>0){e.round-=dt;const a=atan2(P.x-e.x,P.
  const free=hypot(P.x-e.x,P.z-e.z)-e.r>e.K.range+.6&&!(e.ice>0);e.halt=free&&hypot(e.x-x0,e.z-z0)<e.K.sp*dt*.25?(e.halt||0)+dt:0;if(e.halt>.3){e.halt=0;e.wide=e.wide==1.4?2.2:1.4;e.turn=-(e.turn||(random()<.5?1:-1));e.round=rnd(.5,1.3)}};
 /* one monster: remember the warnings it puts down, so a broken attack can take them back */
 const simMob=(e,dt)=>{if(e.st=='stun'){e.stun-=dt;if(e.stun<=0)e.st='chase'}const n=FX.length,x0=e.x,z0=e.z;mobStep(e,dt);if(S.mode=='island'&&e.st=='chase')simRound(e,x0,z0,dt);if(e.st=='wind'){if(FX.length>n&&!e.boss)e.warns=FX.slice(n).filter(f=>f.sim)}else e.warns=null};
-const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd','inv','q','e','r'])P[k]-=dt;if(P.veil>0)P.veil-=dt;
+const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd','inv','q'])P[k]-=dt;skillStep(dt);if(modal)return;if(P.veil>0)P.veil-=dt;
  simTimers(dt);if(modal)return;
  if(P.rise>0)P.rise-=dt;
  if(keys.KeyJ&&S.sword&&P.cd<=0&&P.roll<=0&&!P.buf)strike(); /* holding the key keeps swinging */
@@ -75,7 +77,7 @@ const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd'
  for(const e of[...mobs])if(mobs.includes(e))simMob(e,dt);
  if(modal)return;
  for(let i=shots.length;i--;){const s=shots[i];if(!s)continue;s.x+=s.vx*dt;s.z+=s.vz*dt;s.l-=dt;if(s.mine){const gy=ground(s.x,s.z)+1.1;s.y=lerp(s.y,gy,.2)}else s.y=lerp(s.y,ground(s.x,s.z)+1.1,.06);s.m.position.set(s.x,s.y,s.z);if(random()<.7)puff(s.x,s.y,s.z,s.c,1,.5,.32,.35,0);let end=s.l<=0;
-  if(s.mine){for(const e of[...mobs])if(hypot(e.x-s.x,e.z-s.z)<e.r+s.r&&!(s.pierce&&s.pierce.has(e))){if(s.pierce){s.pierce.add(e);hitMob(e,s.d,{c:s.c,push:3})}else{end=true;if(s.boom)break;hitMob(e,s.d,s.o);break}}if(end&&s.boom){ring(s.x,s.z,s.boom,s.c);puff(s.x,s.y,s.z,s.c,40,7,.45,.7);beep(130,40,.35,'sawtooth',.25);area(s.x,s.z,s.boom,s.d,s.o)}}
+  if(s.mine){for(const e of[...mobs])if(hypot(e.x-s.x,e.z-s.z)<e.r+s.r&&!(s.pierce&&s.pierce.has(e))){if(s.pierce){s.pierce.add(e);hitMob(e,s.d,{c:s.c,push:3,...s.o})}else{end=true;if(s.boom)break;hitMob(e,s.d,s.o);break}}if(end&&s.boom){ring(s.x,s.z,s.boom,s.c);puff(s.x,s.y,s.z,s.c,40,7,.45,.7);beep(130,40,.35,'sawtooth',.25);area(s.x,s.z,s.boom,s.d,s.o)}}
   else if(hypot(P.x-s.x,P.z-s.z)<s.r+.35&&P.y<s.y-.4){if(P.inv<=0||P.roll<=0){end=true;hurt(s.d)}}
   if(end){scene.remove(s.m);const k=shots.indexOf(s);k>=0&&shots.splice(k,1)}}
  if(wolf){wolf.t-=dt;wolf.cd-=dt;let t=null,b=14;for(const e of mobs){const d=hypot(e.x-wolf.x,e.z-wolf.z);if(d<b){b=d;t=e}}const tx=t?t.x:P.x+cos(P.a)*1.6,tz=t?t.z:P.z-sin(P.a)*1.6,d=hypot(tx-wolf.x,tz-wolf.z),stop=t?t.r+.9:.6;if(d>stop){wolf.a=atan2(tx-wolf.x,tz-wolf.z);const s=Math.min(d,9*dt);wolf.x+=sin(wolf.a)*s;wolf.z+=cos(wolf.a)*s}else if(t&&wolf.cd<=0){wolf.cd=.8;hitMob(t,magicDmg()*.5,{c:0x79e07a,css:'#8dea8e'})}wolf.g.position.set(wolf.x,ground(wolf.x,wolf.z)+abs(sin(clock*11))*.12,wolf.z);wolf.g.rotation.y=wolf.a;if(wolf.t<=0){puff(wolf.x,P.y+.8,wolf.z,0x79e07a,20,2,.3,.7,0);drop(wolf.g);wolf=null}}
@@ -140,7 +142,8 @@ const tick=(dt,draw=true)=>{perf+=dt;if(run&&!modal)advance(dt);
 /* a save may be old, half written or edited: keep only what makes sense */
 const mend=s=>{const f=fresh();for(const k in f){const v=s[k];if(typeof f[k]=='number'){if(Number.isFinite(v))f[k]=v}else if(typeof f[k]=='boolean')f[k]=!!v}
  f.lvl=clamp(floor(f.lvl),1,200);for(const k of['str','agi','mag','def'])f[k]=Math.max(5,floor(f[k]));f.pts=Math.max(0,floor(f.pts));f.xp=clamp(floor(f.xp),0,need(f.lvl)-1);f.floor=clamp(floor(f.floor),0,50);f.best=clamp(floor(f.best),0,50);
- if(JOBS[s.job]){f.job=s.job;f.rankName=RANKS.some(r=>r[1]==s.rankName)?s.rankName:'Common';f.rank=RANKS.find(r=>r[1]==f.rankName)[2]}
+ if(JOBS[s.job]){f.job=s.job;f.rankName=RANKS.some(r=>r[1]==s.rankName)?s.rankName:'Common';f.rank=RANKS.find(r=>r[1]==f.rankName)[2];
+  if(JOBS[s.job2]&&s.job2!=s.job){f.job2=s.job2;f.rankName2=RANKS.some(r=>r[1]==s.rankName2)?s.rankName2:'Common';f.rank2=RANKS.find(r=>r[1]==f.rankName2)[2]}}
  f.mode=s.mode=='tower'&&f.floor?'tower':'island';if(f.mode=='tower')f.book=true;if(f.book||f.job)f.sys=true;if(f.sys)f.sword=true;f.hp=clamp(f.hp,1,(S=f,maxHp()));f.mp=clamp(f.mp,0,maxMp());return f};
 const begin=(s)=>{sound();S=s?mend(s):fresh();letGo();$('title').hidden=true;$('hud').hidden=false;run=true;stuck.visible=beam.visible=!S.sword;setLook();buildActs();canvas.focus();
  if(S.mode=='tower'&&S.floor){S.hp=Math.max(S.hp,maxHp()*.6);enterFloor(clamp(S.floor,1,50))}else{S.mode='island';if(!s){place(START);P.a=PI;camA=0;P.rise=2.6;say('Salt. Sand. Silence. The storm took the ship and everyone on it.',5);later(5.2,()=>say(document.body.classList.contains('touch')?'A light is burning inland. Use the stick to walk.':'A light is burning inland. Walk with W A S D.',7))}else{place(S.lvl>=10?{x:0,z:-26}:S.sword?{x:0,z:66}:START);P.a=PI;camA=0;S.hp=Math.max(S.hp,maxHp()*.6);if(S.sword&&!S.sys)spawn('gloop',SWORD.x,SWORD.z-13,1)}}

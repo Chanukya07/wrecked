@@ -257,7 +257,7 @@ const enterFloor=n=>{clearMobs();shots.splice(0).forEach(s=>scene.remove(s.m));t
  const q=CURSES[(n-1)%6];toast(n==50?'The last floor':'Floor '+n,`Curse of ${q[0]}. ${q[1]}`);beep(90,60,.9,'sawtooth',.2);save()};
 const floorClear=()=>{if(S.mode!='tower'||mobs.length)return;if(S.floor==50){S.won=true;shipOut=true;toast('The King is dead','Your ship is waiting');chord([392,494,587,784,988],1.3);save();return}portal=true;portalG.visible=true;heal(maxHp()*.35);S.mp=maxMp();chord([392,523,659]);say(S.floor%10==0?'A warden falls. The curse on this realm breaks.':'The floor falls quiet. The way up is open.')};
 const leave=()=>{S.mode='island';S.floor=0;S.xp=S.xp;clearMobs();timers.length=0;setLook();place({x:0,z:-31});P.a=0;camA=PI;save()};
-const goHome=()=>{const m=floor(S.time/60);endBox('Home',`The sails fill. Behind you the island sinks into the morning. You leave at level ${S.lvl}, ${S.job?'a '+S.rankName+' '+JOBS[S.job].n:'with only a sword'}, after ${S.kills} monsters, ${S.deaths} ${S.deaths==1?'death':'deaths'} and ${m} minutes.`,[['Start a new life',()=>{S=fresh();save();location.reload()}],['Stay a while',close,'quiet']])};
+const goHome=()=>{const m=floor(S.time/60);endBox('Home',`The sails fill. Behind you the island sinks into the morning. You leave at level ${S.lvl}, ${S.job?(/^[AEIOU]/.test(jobName())?'an ':'a ')+jobName():'with only a sword'}, after ${S.kills} monsters, ${S.deaths} ${S.deaths==1?'death':'deaths'} and ${m} minutes.`,[['Start a new life',()=>{S=fresh();save();location.reload()}],['Stay a while',close,'quiet']])};
 
 /* ---------- ready before it is needed ----------
    Every monster's model and shader, then every piece of every floor, nearest first, as small jobs (see qLater in scene.js). */

@@ -80,7 +80,10 @@ const manGear={};{const put=(k,parts)=>{const o=mesh(manBake(parts),U.mat,.31,.5
  put('storm',[[box(.3,.05,.32),0x4a4f63,.03,.09,0,0,0,-.35],[box(.26,.05,.28),0xffe45c,.09,.03,0,0,0,-.75],[box(.22,.05,.24),0x4a4f63,.12,-.06,0,0,0,-1.15],[box(.05,.2,.05),0xfff7c9,-.02,.2,0,0,0,.5],[box(.05,.2,.05),0xffe45c,.02,.32,0,0,0,-.5]]);
  put('shadow',[[cyl(.14,.3,.15,7),0x3a2560,-.3,.05,0,0,0,0,1.05,1,.85],[box(.34,.62,.035),0x2c1b4d,-.06,-.22,-.23,.12,.15,.06],[box(.25,.5,.035),0x3a2560,-.34,-.16,-.24,.1,0,-.05],[cone(.13,.3,3),0x2c1b4d,.02,-.62,-.27,PI,0,0,1,1,.25],[ico(.055),0xc39bff,-.2,.05,.2]]);
  const leaves=[[ico(.13),0x5b3f28,0,.0,0,0,0,0,1.1,.7,1.1]];for(let i=0;i<8;i++){const a=i/8*PI*2;leaves.push([cone(.085,.3,4),i%2?0x79e07a:0x3f9a4f,.03+sin(a)*.12,.05,cos(a)*.13,cos(a)*1.9,0,-sin(a)*1.9,1,1,.45])}leaves.push([ico(.05),0xffe0a6,.03,.13,.03]);
- put('nature',leaves)}
+ put('nature',leaves);
+ put('grave',[[ico(.16,1),0xe9e2c4,.02,.04,0,0,0,0,1,1,1.1],[ico(.045),0x2c3a12,.13,.06,.07],[ico(.045),0x2c3a12,.13,.06,-.07],[cone(.05,.3,4),0xd8f78a,-.02,.2,.1,.4,0,.1],[cone(.05,.3,4),0xd8f78a,-.02,.2,-.1,-.4,0,.1]]);
+ put('time',[[cyl(.19,.19,.06,12),0xe2b974,.05,.07,0,0,0,-.55],[cyl(.15,.15,.08,12),0xffe6f0,.055,.075,0,0,0,-.55],[box(.02,.03,.13),0x7a2f52,.1,.12,.05,0,0,-.55],[box(.09,.03,.02),0x7a2f52,.07,.14,0,0,0,-.55]]);
+ put('star',[[ico(.13,1),0x25307e,0,.03,0],[cone(.05,.34,4),0xffffff,.03,.2,0,0,0,-.2],[cone(.05,.28,4),0xb7c1ff,.17,.05,0,0,0,-1.5],[cone(.04,.24,4),0xb7c1ff,.03,.06,.17,1.5,0,0],[cone(.04,.24,4),0xb7c1ff,.03,.06,-.17,-1.5,0,0]])}
 
 /* ---------- animation ----------
    A pose is a list of joint angles. Every state gives a target pose; when the state changes the body fades from where it was.
@@ -131,7 +134,7 @@ const MAN_CLIPS={
  roll:{fade:.05},free:{fade:.17}};
 const manCur=MP.prone.slice(),manFrom=MP.prone.slice(),manGoal=new Float32Array(MAN_N),manFree=new Float32Array(MAN_N);
 /* what pose() remembers between frames */
-const MS={clip:'wake',t:0,run:0,a:0,turn:0,sw:0,q:0,e:0,r:0,sword:false,live:false,veil:false,job:0,rank:0};
+const MS={clip:'wake',t:0,run:0,a:0,turn:0,sw:0,q:0,e:0,r:0,k:0,sword:false,live:false,veil:false,job:0,rank:0};
 const manQ=new T.Quaternion(),manQ2=new T.Quaternion(),manUp=new T.Vector3(0,1,0),manSide=new T.Vector3(1,0,0);
 
 const manSample=(keys,t,out)=>{let i=0;while(i<keys.length-1&&t>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1]||a,u=b==a?0:smooth(a[0],b[0],t);for(let j=0;j<MAN_N;j++)out[j]=lerp(a[1][j],b[1][j],u)};
@@ -174,8 +177,8 @@ const manDress=()=>{const v=P.veil>0;if(v!=MS.veil){MS.veil=v;man.traverse(o=>{i
 /* pose() runs every drawn frame */
 const pose=dt=>{
  /* which clip: read new strikes and casts from the timers that combat.js sets */
- const cast=P.q>MS.q+.01?'castQ':P.e>MS.e+.01?'castE':P.r>MS.r+.01?'castR':null,swing=P.sw>MS.sw+.01,lifted=MS.live&&S.sword&&!MS.sword;
- MS.q=P.q;MS.e=P.e;MS.r=P.r;MS.sw=P.sw;MS.sword=S.sword;MS.live=run;MS.t+=dt;
+ const cast=P.q>MS.q+.01?'castQ':P.e>MS.e+.01?'castE':P.r>MS.r+.01||skillCd()>MS.k+.01?'castR':null,swing=P.sw>MS.sw+.01,lifted=MS.live&&S.sword&&!MS.sword;
+ MS.q=P.q;MS.e=P.e;MS.r=P.r;MS.k=skillCd();MS.sw=P.sw;MS.sword=S.sword;MS.live=run;MS.t+=dt;
  const clip=MAN_CLIPS[MS.clip],over=clip.keys&&MS.clip!='dead'&&MS.t>clip.keys[clip.keys.length-1][0];
  if(!run||P.rise>0){if(MS.clip!='wake')manPlay('wake');MS.t=run?2.6-P.rise:0}
  else if(P.dead){if(MS.clip!='dead')manPlay('dead')}

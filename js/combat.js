@@ -19,13 +19,13 @@ const fxShellG=fxKeep(merge([0,1,2,3,4,5,6].map(i=>{const a=i/7*PI*2,x=sin(a),z=
 const fxEncase=e=>{const o=e.shell=new T.Mesh(fxShellG,fxShellM),h=fxTall(e);scene.add(o);let y=e.g.position.y;fxWhile((dt,t)=>{if(e.ice<=0||e.hp<=0||!mobs.includes(e))return false;y=e.g.position.y;const k=smooth(0,.18,t);o.position.set(e.x,y-.1,e.z);o.scale.set(e.r*1.35*k+.01,h*.85*k+.01,e.r*1.35*k+.01)},here=>{scene.remove(o);e.shell=null;if(here){fxShards(e.x,y+h*.4,e.z,[0xbff0ff,0x7fdcff,0xffffff],14,{v:5,up:4,l:.7,s:.13,from:e.r*.6})}})};
 /* Enough damage in a short time breaks an ordinary monster's attack and leaves it reeling. Wardens never reel. */
 const stagger=(e,d,o)=>{if(e.boss||e.hp<=0||clock<(e.steady||0))return;if(clock-(e.poiseAt??-9)>2.5)e.poise=0;e.poiseAt=clock;e.poise+=d/e.max*(o.edge>1?2:1);
- if(e.poise<(e.K.slam?.6:.42))return;e.poise=0;e.steady=clock+1.8;e.st='stun';e.stun=.45;e.cd=Math.max(e.cd,.7);
+ if(e.poise<(e.K.slam?.6:.42))return;e.poise=0;e.steady=clock+1.8;e.st='stun';e.stun=Math.max(e.stun||0,.45);e.cd=Math.max(e.cd,.7);
  if(e.warns){for(const f of e.warns)f.l=0;e.warns=null}puff(e.x,e.g.position.y+fxTall(e),e.z,0xffe45c,6,2.5,.2,.45,1)};
-const hitMob=(e,d,o={})=>{if(e.hp<=0)return;const crit=o.crit||random()<.04+S.agi*.004+(S.job=='shadow'?.12:0);if(crit)d*=1.8;if(curse()=='Glass')d*=1.4;d=round(d*rnd(.92,1.08));e.hp-=d;e.hit=.14;e.st=='idle'&&(e.st='chase');foe=e;foeT=4;
+const hitMob=(e,d,o={})=>{if(e.hp<=0)return;d*=skillMul(e,o);if(o.edge&&skillBuff.blade>0)o={...o,burn:magicDmg()*.15};const crit=o.crit||random()<.04+S.agi*.004+(hasJob('shadow')?.12:0);if(crit)d*=1.8;if(curse()=='Glass')d*=1.4;d=round(d*rnd(.92,1.08));e.hp-=d;e.hit=.14;e.st=='idle'&&(e.st='chase');foe=e;foeT=4;
  pop(e.x,e.g.position.y+(e.K.boss?5:2)*e.s,e.z,d,crit?'#ffe45c':o.css||'#fff');puff(e.x,e.g.position.y+1.1*e.s,e.z,o.c||0xc9fff7,crit?10:5,4,.2,.35);fxHit(e,o,crit);
  if(o.push&&!e.boss){const a=atan2(e.x-P.x,e.z-P.z);e.vx+=sin(a)*o.push;e.vz+=cos(a)*o.push}
  if(o.burn){e.burn=3;e.bd=o.burn}if(o.slow)e.slow=Math.max(e.slow,o.slow);if(o.ice)e.ice=Math.max(e.ice,e.boss?o.ice*.35:o.ice);
- beep(crit?420:260,90,.1,'square',.12);if(e.hp<=0)die(e);else stagger(e,d,o)};
+ beep(crit?420:260,90,.1,'square',.12);if(e.hp<=0)die(e);else{stagger(e,d,o);if(o.edge)skillEdge(e)}};
 const area=(x,z,r,d,o)=>{for(const e of[...mobs])if(hypot(e.x-x,e.z-z)<r+e.r)hitMob(e,d,o)};
 /* the body breaks up from the top while the curse leaves it */
 const fxDie=e=>{const y=e.g.position.y,b=e.boss,c=b?0xffc25e:0xe05bd0,h=fxTall(e);fxDissolve(e.g,h,c,b?1.7:.7);fxShards(e.x,y+h*.45,e.z,[c,b?0xe05bd0:0x8c3f9c,0x2b1a3c],b?46:15,{v:b?6:2.6,up:b?8:4.5,g:b?5:3,l:b?1.5:.8,s:.1*e.s,from:e.r*.6});puff(e.x,y+1,e.z,c,b?50:12,b?7:3,.3,.9,b?1:-1);
@@ -33,15 +33,16 @@ const fxDie=e=>{const y=e.g.position.y,b=e.boss,c=b?0xffc25e:0xe05bd0,h=fxTall(e
 const die=e=>{S.kills++;fxDie(e);beep(180,50,.3,'sawtooth',.16);if(curse()=='Echo'&&!e.boss){const{x,z,dmg}=e;warn(x,z,2.8,.8);later(.8,()=>{ring(x,z,2.8,0xff4a3d);if(hypot(P.x-x,P.z-z)<2.8)hurt(dmg*.9)})}
  removeMob(e);if(foe==e)foeT=.4;S.mp=Math.min(maxMp(),S.mp+6);
  const gain=round(mobXp(e.lvl)*(e.boss?4:1)*clamp(1-(S.lvl-e.lvl-1)*.18,.25,1));addXp(gain);
- if(!S.sys)later(.45,sysWake);
+ skillKill(e);if(!S.sys)later(.45,sysWake);
  if(S.mode=='tower'&&!mobs.length&&!P.dead)later(.6,floorClear)};
 /* never over a fallen body: wait until he stands again */
 const sysWake=()=>{if(P.dead)later(.5,sysWake);else awaken()};
 const addXp=n=>{S.xp+=n;let up=false;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;S.pts+=3;up=true}
- if(up){S.hp=maxHp();S.mp=maxMp();fxLevelUp();chord([392,523,659,784]);const u=S.lvl==5&&S.job?'Your second power is awake. Press R':S.lvl==10&&!S.book?'The gate has felt you. Someone is waiting there':'3 points to spend';toast('Level '+S.lvl,u);save()}};
+ if(up){S.hp=maxHp();S.mp=maxMp();fxLevelUp();chord([392,523,659,784]);const u=skillNews()?skillNews():S.lvl==10&&!S.book?'The gate has felt you. Someone is waiting there':'3 points to spend';toast('Level '+S.lvl,u);save()}};
 const heal=n=>{if(curse()=='Withering')n*=.5;n=round(Math.min(n,maxHp()-S.hp));if(n>0){S.hp+=n;pop(P.x,P.y+2.2,P.z,'+'+n,'#8dea8e');fxShards(P.x,P.y+.4,P.z,[0x8dea8e,0xd8ffd0],8,{v:.5,up:3,g:.5,l:.9,s:.07,from:.7,turn:1.4})}};
-const hurt=d=>{if(P.inv>0||P.dead||modal||P.rise>0)return;d*=60/(60+S.def*2.4);d*=1-Math.min(.4,S.falls*.06);if(curse()=='Glass')d*=1.4;d=Math.max(1,round(d*rnd(.9,1.1)));S.hp-=d;P.inv=.45;P.hurt=1;{let n=null,b=9;for(const e of mobs){const q=hypot(e.x-P.x,e.z-P.z);if(q<b){b=q;n=e}}if(n&&b>.01){P.vx+=(P.x-n.x)/b*4;P.vz+=(P.z-n.z)/b*4}}shake=calm?0:.3;pop(P.x,P.y+2.2,P.z,'-'+d,'#ff9a86');fxShards(P.x,P.y+1.1,P.z,[0xff7d5c,0xffc0a0],8,{v:5,up:3,l:.4,s:.06,len:3});beep(120,55,.18,'sawtooth',.25);
- if(S.hp<=0){S.hp=0;P.dead=true;P.roll=P.veil=P.mx=P.mz=0;P.buf=null;S.deaths++;S.falls++;puff(P.x,P.y+1,P.z,0xff7d5c,30,4);later(1.3,()=>endBox('You fell',S.mode=='tower'?'Floor '+S.floor+' keeps its curse. You keep everything you earned.':'The tide carries you back to the wreck. You keep everything you earned.',[['Get up',respawn]]))}};
+const hurt=d=>{if(P.inv>0||P.dead||modal||P.rise>0)return;d*=60/(60+S.def*2.4);d*=1-Math.min(.4,S.falls*.06);if(curse()=='Glass')d*=1.4;d=round(skillGuard(Math.max(1,d*rnd(.9,1.1))));if(d<1){P.inv=.45;return}S.hp-=d;P.inv=.45;P.hurt=1;{let n=null,b=9;for(const e of mobs){const q=hypot(e.x-P.x,e.z-P.z);if(q<b){b=q;n=e}}if(n&&b>.01){P.vx+=(P.x-n.x)/b*4;P.vz+=(P.z-n.z)/b*4}}shake=calm?0:.3;pop(P.x,P.y+2.2,P.z,'-'+d,'#ff9a86');fxShards(P.x,P.y+1.1,P.z,[0xff7d5c,0xffc0a0],8,{v:5,up:3,l:.4,s:.06,len:3});beep(120,55,.18,'sawtooth',.25);
+ if(S.hp<=0&&skillRewind())return;
+ if(S.hp<=0){S.hp=0;P.dead=true;skillOff();P.roll=P.veil=P.mx=P.mz=0;P.buf=null;S.deaths++;S.falls++;puff(P.x,P.y+1,P.z,0xff7d5c,30,4);later(1.3,()=>endBox('You fell',S.mode=='tower'?'Floor '+S.floor+' keeps its curse. You keep everything you earned.':'The tide carries you back to the wreck. You keep everything you earned.',[['Get up',respawn]]))}};
 /* each fall teaches him something: until the next floor is reached, blows weigh 6% less per fall, down to 60% */
 const respawn=()=>{close();S.hp=maxHp();S.mp=maxMp();dropShots();if(S.mode=='tower'){enterFloor(S.floor);if(S.falls>1)say('You know its tricks better now. Its blows hurt less.')}else{clearMobs();place(START)}P.inv=1.5;save()};
 const dropShots=()=>{for(const s of shots.splice(0))scene.remove(s.m)};
@@ -59,7 +60,7 @@ const wantStep=dt=>{if(!P.buf)return;P.bt-=dt;const k=P.buf;
 
 /* attacks */
 const strike=()=>{if(P.dead||P.rise>0||modal)return;if(P.cd>0||P.roll>0)return want('strike',Math.max(.22,Math.min(P.roll,.34)+.05));if(!S.sword){P.cd=.5;P.sw=.25;P.ct=0;say('Bare hands will not be enough here. Follow the light inland.');return}
- const t=aim(3.4);face(t);P.combo=P.ct>0?(P.combo+1)%3:0;P.ct=.9;const big=P.combo==2;P.cd=(big?.5:.34)/(1+S.agi*.012);P.sw=.22;P.swm=.22;const gap=t?hypot(t.x-P.x,t.z-P.z)-t.r:0,go=t?clamp((gap-1.1)*9,0,14):2;P.vx+=sin(P.a)*go;P.vz+=cos(P.a)*go;P.mx*=.3;P.mz*=.3;slash(big);beep(big?300:480,140,.13,'triangle',.18);
+ const t=aim(3.4);face(t);P.combo=P.ct>0?(P.combo+1)%3:0;P.ct=.9;const big=P.combo==2;P.cd=(big?.5:.34)/(1+S.agi*.012)/(skillBuff.over>0?1.5:1);P.sw=.22;P.swm=.22;const gap=t?hypot(t.x-P.x,t.z-P.z)-t.r:0,go=t?clamp((gap-1.1)*9,0,14):2;P.vx+=sin(P.a)*go;P.vz+=cos(P.a)*go;P.mx*=.3;P.mz*=.3;slash(big);beep(big?300:480,140,.13,'triangle',.18);
  let d=swordDmg()*(big?1.6:1),crit=false;if(P.veil>0){d*=1.7;crit=true;P.veil=0}
  let hit=false;for(const e of[...mobs]){const dx=e.x-P.x,dz=e.z-P.z,q=hypot(dx,dz)-e.r;if(q>(big?2.9:2.4))continue;const c=(dx*sin(P.a)+dz*cos(P.a))/(hypot(dx,dz)||1);if(c>-.1||q<.5){hit=true;hitMob(e,d,{push:big?9:4,crit,edge:big?2:1})}}
  if(hit)fxStop(big||crit?.08:.04);if(big){fxThird(hit)}};
@@ -93,7 +94,7 @@ const wave=()=>{if(!S.sword||!spend('q',9,1.3))return;face(aim(16));const m=fxLi
 const fxShadowC=[0xb07bff,0x5a2f9e,0x2a1650];let fxShadowFrom=null;
 const fxShadowOut=()=>{const{x,y,z}=P;fxShadowFrom=[x,y,z];fxGhost(0x7a4bd0,.5,.6);puff(x,y+1,z,0x4a2590,16,2.2,.6,.7,-.5);fxShards(x,y+1,z,fxShadowC,12,{v:2.5,up:3.5,g:1,l:.7,s:.12,from:.4,turn:1.5});ring(x,z,1.8,0xb07bff,.45)};
 const fxShadowIn=()=>{const[x,y,z]=fxShadowFrom;let k=0;fxTrail(v=>{k+=.1;v.set(lerp(x,P.x,Math.min(1,k)),lerp(y,P.y,Math.min(1,k))+1.1,lerp(z,P.z,Math.min(1,k)));return k<1.6},0x8a55e6,.4,.65);puff(P.x,P.y+1,P.z,0x7a4bd0,16,3,.45,.6,0);fxShards(P.x,P.y+.8,P.z,fxShadowC,14,{v:4.5,up:4,g:6,l:.55,s:.12,turn:.8});ring(P.x,P.z,2.4,0xb07bff,.5)};
-const castE=()=>{const J=JOBS[S.job];if(!J||!spend('e',J.e[2],J.e[3]))return;const d=magicDmg(),t=aim(17);face(t);const o={c:J.c,css:J.css};
+const castE=()=>{if(SKILL_CAST[S.job]?.e)return castSkill('e');const J=JOBS[S.job];if(!J||!spend('e',J.e[2],J.e[3]))return;const d=magicDmg(),t=aim(17);face(t);const o={c:J.c,css:J.css};
  if(S.job=='flame'){shoot({m:fxFireball(),d:d*1.15,o:{...o,burn:d*.18},boom:3.2,c:J.c});beep(160,320,.25,'sawtooth',.15)}
  if(S.job=='frost'){const a=P.a;for(const q of[-.2,0,.2]){P.a=a+q;const m=fxIceShot();shoot({m,keep:1,d:d*.62,o:{...o,slow:3.5},c:J.c})}P.a=a;beep(1200,700,.2,'triangle',.16)}
  if(S.job=='storm'){let f={x:P.x,y:P.y+1.4,z:P.z},hit=new Set,k=0;let n=t;if(!n)bolt(f,{x:P.x+sin(P.a)*9,y:P.y+1,z:P.z+cos(P.a)*9},J.c);while(n&&k<4){const b={x:n.x,y:n.g.position.y+1.2,z:n.z};bolt(f,b,J.c);fxShards(b.x,b.y,b.z,[J.c,0xfffbe0],9,{v:7,up:4,l:.35,s:.05,len:4});ring(b.x,b.z,1.7,J.c,.4);if(!k)fxLight(b.x,b.y+1,b.z,0xffefa0,1.3,.35);hit.add(n);hitMob(n,d*(1-.15*k),o);f=b;k++;n=mobs.filter(e=>!hit.has(e)&&hypot(e.x-b.x,e.z-b.z)<9).sort((a,c)=>hypot(a.x-b.x,a.z-b.z)-hypot(c.x-b.x,c.z-b.z))[0]}beep(1500,120,.18,'sawtooth',.18)}
@@ -114,7 +115,7 @@ const fxThunder=(x0,z0,c)=>{const x1=P.x,z1=P.z,y=P.y,L=hypot(x1-x0,z1-z0),a={x:
 const fxVeil=()=>{const{x,y,z}=P;ring(x,z,3.4,0xb07bff,.7);fxStain(x,z,3,0x2a1650,1.8);puff(x,y+1,z,0x4a2590,30,2.6,.65,1.1,-.6);fxShards(x,y+.6,z,fxShadowC,20,{v:2,up:4.5,g:1,l:1,s:.12,from:.8,turn:1.4});
  const g=new T.Group(),ms=[0,1,2].map(i=>{const o=fxCrescent(i==1?0xc9a6ff:0x7a4bd0,.5+i*.12,.85+i*.12,1.15);o.material.userData.keep=false;o.material.uniforms.lift.value=.3;o.position.y=.45+i*.55;g.add(o);return o});scene.add(g);let n=0;
  fxWhile((dt,t)=>{if(P.veil<=0||P.dead)return false;const k=smooth(0,.3,t)*smooth(0,.6,P.veil);g.position.set(P.x,P.y,P.z);ms.forEach((o,i)=>{o.rotation.y=t*(i%2?-1.6:1.9)+i*2;o.material.uniforms.al.value=.85*k});n+=dt;if(n>.12){n=0;fxShards(P.x,P.y+.2,P.z,fxShadowC,1,{v:.4,up:2,g:0,l:.8,s:.08,from:.6})}},()=>{puff(P.x,P.y+1,P.z,0x7a4bd0,12,2.5,.4,.5,0);drop(g)})};
-const castR=()=>{const J=JOBS[S.job];if(!J)return;if(S.lvl<5){say('Your second power wakes at level 5.');return}if(!spend('r',J.r[2],J.r[3]))return;const d=magicDmg(),t=aim(18),o={c:J.c,css:J.css};face(t);
+const castR=()=>{if(SKILL_CAST[S.job]?.r)return castSkill('r');const J=JOBS[S.job];if(!J)return;if(S.lvl<5){say('Your second power wakes at level 5.');return}if(!spend('r',J.r[2],J.r[3]))return;const d=magicDmg(),t=aim(18),o={c:J.c,css:J.css};face(t);
  if(S.job=='flame'){const x=t?t.x:P.x+sin(P.a)*7,z=t?t.z:P.z+cos(P.a)*7;later(.75,meteor(x,z,()=>area(x,z,4.4,d*2.6,{...o,burn:d*.25})))}
  if(S.job=='frost'){fxDeepFreeze(8);area(P.x,P.z,8,d*1.2,{...o,ice:3.2,slow:5});beep(1600,300,.5,'triangle',.25)}
  if(S.job=='storm'){const x0=P.x,z0=P.z,sx=sin(P.a),sz=cos(P.a);tryMove(sx*10,sz*10);P.inv=Math.max(P.inv,.5);fxThunder(x0,z0,J.c);const L=hypot(P.x-x0,P.z-z0)||1;for(const e of[...mobs]){const k=clamp(((e.x-x0)*(P.x-x0)+(e.z-z0)*(P.z-z0))/(L*L),0,1);if(hypot(e.x-lerp(x0,P.x,k),e.z-lerp(z0,P.z,k))<2.6+e.r)hitMob(e,d*1.8,{...o,push:4})}beep(900,60,.35,'sawtooth',.25)}
@@ -172,7 +173,7 @@ const tryMove=(dx,dz)=>step(P,dx,dz);
 const physFree=(x,z,r=.4)=>{for(const q of[0,.7,1.4,2.1])for(let i=0;i<(q?8:1);i++){const X=x+sin(i*.785)*q,Z=z+cos(i*.785)*q;if(canStand(X,Z)&&physDepth(X,Z,r)<.02)return{x:X,z:Z}}return null};
 
 const physPlayer=dt=>{
- const m=P.dead||P.rise>0?null:wish(),sp=MOVE.walk*(1+S.agi*.007)*(S.job=='storm'?1.1:1)*(P.veil>0?1.25:1)*(curse()=='Weight'?.78:1);let moving=false;
+ const m=P.dead||P.rise>0?null:wish(),sp=MOVE.walk*(1+S.agi*.007)*(hasJob('storm')?1.1:1)*(P.veil>0?1.25:1)*(skillBuff.over>0?1.25:1)*(curse()=='Weight'?.78:1);let moving=false;
  if(P.roll>0){const t=Math.min(P.roll,dt);P.roll-=dt;step(P,sin(P.ra)*MOVE.dash*t,cos(P.ra)*MOVE.dash*t);if(P.roll<=0){const k=m===null?.35:.9;P.mx=sin(P.ra)*sp*k;P.mz=cos(P.ra)*sp*k}}
  else{let tx=0,tz=0;
   if(m!==null){moving=true;const q=((m-P.a+PI*5)%(PI*2))-PI;if(P.sw<=0)P.a+=clamp(q,-dt*13,dt*13);const s=sp*wishPull*(P.sw>0?.45:1)*(!P.air&&P.y<-.25?.8:1);tx=sin(m)*s;tz=cos(m)*s;

@@ -1,8 +1,8 @@
 """Plays Wrecked from the beach to the ship home, without a person and faster than real time.
 
 Run:   pip install playwright && playwright install chromium      (or have Google Chrome installed)
-       python3 tests/playthrough.py                               three lives: flame, frost and no power
-       python3 tests/playthrough.py nature none --seed 4          choose the lives: a power, or none
+       python3 tests/playthrough.py                               four lives: flame, frost, a hidden job and no power
+       python3 tests/playthrough.py nature none --seed 4          choose the lives: a power, a hidden job, or none
        python3 tests/playthrough.py --checks                      only the short physics and state checks
 
 It prints level, deaths and minutes played at floors 1, 10, 20, 30, 40 and 50 for every life, and exits
@@ -24,7 +24,7 @@ self.bot=(()=>{
  const go=(x,z)=>{let a=atan2(x-P.x,z-P.z);if(B.sideT>0)a+=B.side;steer(a)};
  const click=q=>{const b=document.querySelector(q);b&&b.click();return !!b};
  /* windows, handled through the same buttons a player presses */
- const windows=()=>{if(modal=='cat'){if(B.job&&!B.skipFirst)choose(B.job),$('take').click();else $('skip').click();B.skipFirst=false}
+ const windows=()=>{if(modal=='cat'){const l=catList(),k=catMode=='second'?(l.includes(B.second)?B.second:l[l.length-1]):catMode!='view'&&!B.skipFirst&&l.includes(B.job)?B.job:null;if(k)choose(k),$('take').click();else $('skip').click();B.skipFirst=false}
   else if(modal=='sys'){uiEven();close()}
   else if(modal=='book'){if(!click('#book .next'))click('#book .row button:last-child')}
   else if(modal=='end'){if($('end').querySelector('h2').textContent=='Home'){B.home=true;close()}else click('#end .row button')}};
@@ -40,7 +40,9 @@ self.bot=(()=>{
   if(best===null)return false;steer(best);if(soon<.24&&P.rcd<=0)dodge();return true};
  const shotsNear=()=>{for(const s of shots){if(s.mine)continue;const dx=P.x-s.x,dz=P.z-s.z,v=hypot(s.vx,s.vz)||1,al=(dx*s.vx+dz*s.vz)/v;if(al<0||al>v*.3)continue;if(abs(dx*s.vz-dz*s.vx)/v>s.r+.45)continue;let k=B.seen.get(s);if(!k){k={miss:random()<B.miss*2};B.seen.set(s,k)}if(!k.miss){if(P.rcd<=0){steer(atan2(s.vz,-s.vx));dodge()}else if(!P.air)jump();return}}};
  const fight=e=>{const d=hypot(e.x-P.x,e.z-P.z),gap=d-e.r;B.kinds[e.k]=(B.kinds[e.k]||0);
-  if(S.job){const J=JOBS[S.job];if(S.lvl>=5&&P.r<=0&&S.mp>=J.r[2]&&gap<8&&(e.boss||mobs.filter(m=>m.st!='idle').length>1||e.hp>e.max*.6))castR();if(P.e<=0&&S.mp>=J.e[2]&&gap<(S.job=='nature'?3.5:11)&&(S.job!='nature'||S.hp<maxHp()*.8||S.mp>maxMp()*.7))castE()}
+  if(S.job){const J=JOBS[S.job];if(S.lvl>=5&&P.r<=0&&S.mp>=J.r[2]&&gap<8&&(e.boss||mobs.filter(m=>m.st!='idle').length>1||e.hp>e.max*.6))castR();if(P.e<=0&&S.mp>=J.e[2]&&gap<(S.job=='nature'?3.5:11)&&(S.job!='nature'||S.hp<maxHp()*.8||S.mp>maxMp()*.7))castE();
+   const can=k=>S.lvl>=SKILL_LV[k]&&P[k]<=0&&S.mp>=J[k][2],hot=e.boss||mobs.filter(m=>m.st!='idle').length>2;if(hot&&gap<9){if(can('k3'))castSkill('k3');else if(can('k2'))castSkill('k2');else if(can('k1'))castSkill('k1')}
+   if(S.job2&&P.e>.5&&P.off.e<=0&&S.mp>20&&random()<.3)swapJob()}
   if(S.sword&&P.q<=0&&S.mp>(S.job?40:9)&&gap>2&&gap<12)wave();
   if(gap<2.1){if(random()<.75)strike();if(gap<1)steer(null);else go(e.x,e.z)}else go(e.x,e.z)};
  const mark=k=>{if(!B.marks[k])B.marks[k]={level:S.lvl,deaths:S.deaths,kills:S.kills,min:+(S.time/60).toFixed(1)}};
@@ -58,7 +60,7 @@ self.bot=(()=>{
   if(B.sideT>0)B.sideT-=.1;
   if(flee())return;shotsNear();
   if(S.pts>2&&S.sys&&!mobs.some(m=>m.st!='idle')){status();return}
-  if(S.sys&&!S.job&&B.job&&S.lvl>=(B.wait||1)){catalog();return}
+  if(S.sys&&!S.job&&B.job&&S.lvl>=(HIDDEN.includes(B.job)?10:B.wait||1)){catalog();return}
   const u=findUse(),e=near1();
   if(S.mode=='tower'){
    if(mobs.length)return fight(e);
@@ -82,7 +84,7 @@ self.bot=(()=>{
 
 CHECKS = r"""
 (()=>{const bad=[],ok=(n,v)=>{if(!v)bad.push(n)},run=(s,hz=60)=>{for(let i=0;i<s*hz;i++)tick(1/hz,false)},shut=()=>{if(modal)close()},btn=()=>document.querySelector('#end .row button').click();
- const clean=o=>{shut();for(const k in keys)keys[k]=false;clearMobs();timers.length=0;dropShots();S=Object.assign(fresh(),o);buildActs();setLook();place(START);P.rise=0;P.inv=P.cd=P.rcd=P.q=P.e=P.r=P.veil=0;spawnT=1e9};
+ const clean=o=>{shut();for(const k in keys)keys[k]=false;clearMobs();timers.length=0;dropShots();S=Object.assign(fresh(),o);buildActs();setLook();place(START);P.rise=0;P.inv=P.cd=P.rcd=P.q=P.e=P.r=P.k1=P.k2=P.k3=P.veil=0;for(const k in P.off)P.off[k]=0;skillOff();skillSaved=0;spawnT=1e9};
  run(4);
  /* the same walk, dodge and jump at any frame rate */
  {const r=[24,30,60,144].map(hz=>{clean({});camA=0;lastLook=1e9;keys.KeyD=true;run(1.5,hz);keys.KeyD=false;dodge();run(.6,hz);jump();let top=0;for(let i=0;i<hz;i++){tick(1/hz,false);top=Math.max(top,P.y-ground(P.x,P.z))}return[P.x,P.z,top]});lastLook=-9;ok('frame rate '+JSON.stringify(r),r.every(a=>hypot(a[0]-r[2][0],a[1]-r[2][1])<.12&&a[2]>1.1))}
@@ -93,13 +95,25 @@ CHECKS = r"""
  clean({sword:true,sys:true});dodge();ok('dodging',P.roll>0);strike();ok('buffered',P.buf=='strike');hurt(50);ok('dodge is safe',S.hp==100);let struck=false;for(let i=0;i<40;i++){tick(1/60,false);struck=struck||P.sw>0}ok('early strike is kept',struck);
  /* death: at once, in a dash, in the air, with a window about to open, on a warden's floor */
  for(const[name,f]of[['plain',()=>{}],['dash',()=>dodge()],['air',()=>{jump();run(.2)}],['window',()=>later(.4,()=>P.dead||status())]]){clean({sword:true,sys:true});f();P.inv=0;hurt(9999);ok('dies '+name,P.dead);run(2);ok('box '+name,modal=='end');btn();run(.3);ok('up '+name,!P.dead&&!modal&&S.hp>50)}
- clean({sword:true,sys:true,book:true,lvl:12});for(const n of[10,20,30,40,50]){enterFloor(n);run(2);P.inv=0;hurt(99999);run(2);ok('box '+n,modal=='end');btn();ok('again '+n,S.floor==n&&mobs.length==1&&!P.dead)}
+ clean({sword:true,sys:true,book:true,lvl:12,hinted:true});for(const n of[10,20,30,40,50]){enterFloor(n);run(2);P.inv=0;hurt(99999);run(2);ok('box '+n,modal=='end');btn();ok('again '+n,S.floor==n&&mobs.length==1&&!P.dead)}
  /* the first kill opens the catalog even if he falls with it; skip now, choose later */
  clean({sword:true});const g=spawn('gloop',P.x,P.z-2,1);hitMob(g,999);P.inv=0;hurt(9999);run(2);ok('fell first',modal=='end');btn();run(1.5);ok('catalog waits',modal=='cat');$('skip').click();run(1);ok('system',modal=='sys'&&S.sys);close();catalog();ok('catalog again',modal=='cat');choose('storm',false);$('take').click();ok('storm',S.job=='storm'&&!modal);run(1);ok('no second system window',!modal);
  /* windows in the middle of things; keys do not stick */
  dodge();keys.KeyW=true;status();ok('keys freed',!keys.KeyW);const t=S.time;run(1);ok('time stands',S.time==t);close();run(.5);ok('dash ends',P.roll<=0);keys.KeyA=true;dispatchEvent(new Event('blur'));ok('focus lost',!keys.KeyA);
  /* warnings and timers do not follow him to the next floor; a timer may change the floor */
  S.book=true;enterFloor(3);later(.2,()=>enterFloor(4));later(.2,()=>hurt(9999));later(.1,()=>0);run(1);ok('timers cleared',S.floor==4&&!P.dead&&timers.length==0);
+ /* every skill of every job, among ordinary monsters and against a warden: it hits something or helps him, and leaves nothing behind */
+ for(const j in JOBS){clean({sword:true,sys:true,book:true,lvl:30,mag:40,job:j,rank:1.4,rankName:'Epic',asked:true});
+  for(const fl of[4,10])for(const k of SKILLS){enterFloor(fl);run(1.2);place({x:mobs[0].x*.8,z:mobs[0].z+mobs[0].r+2.5});for(const e of mobs){e.hp=e.max=1e7;e.cd=99}S.hp=maxHp()*.5;S.mp=maxMp();for(const n of SKILLS)P[n]=0;const f=mobs[0],n0=scene.children.length,hp=mobs.reduce((a,e)=>a+e.hp,0);P.a=atan2(f.x-P.x,f.z-P.z);
+   P.inv=99;k=='e'?castE():k=='r'?castR():castSkill(k);const paid=S.mp<maxMp()-5;run(1);const buff=skillBuff.shield>0||skillBuff.bark>0||skillBuff.blade>0||skillBuff.over>0||P.veil>0||S.hp>maxHp()*.6||mobs.some(e=>e.st=='stun'||e.ice>0);run(3);const dealt=hp-mobs.reduce((a,e)=>a+e.hp,0);ok(`${j} ${k} on ${fl}: paid ${paid}, dealt ${dealt}`,paid&&(dealt>0||buff));
+   run(20);skillAllies.forEach(a=>a.t=0);run(6);ok(`${j} ${k} leaves ${scene.children.length-n0} behind`,scene.children.length-n0<=1&&!skillZones.length);shut()}}
+ /* leaving in the middle of a lasting skill */
+ clean({sword:true,sys:true,book:true,lvl:30,mag:40,job:'star',job2:'frost',rank:2.2,rankName:'Hidden',rank2:1.7,rankName2:'Legendary',asked:true});enterFloor(4);run(1);castSkill('k1');castSkill('k2');swapJob();ok('swapped',S.job=='frost'&&S.rank==1.7&&P.k1<=0&&P.off.k1>0);castSkill('k3');run(.5);enterFloor(5);run(.2);ok('areas end with the floor',!skillZones.length);swapJob();ok('cooldowns kept',P.k1>5);P.inv=0;hurt(9e9);run(2);btn();ok('falls with two jobs',!P.dead);
+ /* the second job at level 10, and the hidden ones for those who never chose */
+ clean({sword:true,sys:true,lvl:9,job:'flame',rank:1,rankName:'Common'});run(2.5);ok('no second job yet',!modal);S.lvl=10;run(2.5);ok('second job offered',modal=='cat'&&catMode=='second'&&!catList().includes('flame'));choose('flame',false);choose('storm',false);$('take').click();ok('second job taken',S.job=='flame'&&S.job2=='storm'&&S.rank2==1&&!modal);catalog();ok('powers in view',catMode=='view');close();
+ clean({sword:true,sys:true,lvl:10});run(2.5);ok('hidden jobs offered',modal=='cat'&&catMode=='hidden'&&catList().length==3);$('skip').click();run(3);ok('offered once',!modal);catalog();choose('time',false);$('take').click();ok('hidden job',S.job=='time'&&S.rank==2.2);run(2.5);ok('then a second',catMode=='second'&&modal=='cat');choose('nature',false);$('take').click();ok('legendary second',S.rank2==1.7);
+ P.inv=0;S.hp=5;hurt(9999);ok('time takes it back',!P.dead&&S.hp>50);P.inv=0;S.hp=5;hurt(9999);ok('only once a minute',P.dead);run(2);btn();
+ {const m=mend(JSON.parse(JSON.stringify(S)));ok('two jobs saved',m.job=='time'&&m.job2=='nature'&&m.rank==2.2&&m.rank2==1.7);ok('old save',mend({lvl:12,sword:true,sys:true,job:'frost',rankName:'Rare'}).job2===null)}
  /* the level 10 survivor */
  clean({sword:true,sys:true,lvl:10});place({x:DYER.x-1,z:DYER.z+2});const u=findUse();ok('survivor',u&&u[0].startsWith('Kneel'));if(u)u[1]();for(let i=0;i<20&&modal;i++)(document.querySelector('#'+modal+' .next')||document.querySelector('#'+modal+' .row button:last-child')).click();ok('book',S.book&&!modal);
  place({x:0,z:GATE.z+5});ok('gate',findUse()&&findUse()[0].startsWith('Enter'));
@@ -135,7 +149,7 @@ def open_page(p, three):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument('lives', nargs='*', default=['flame', 'frost', 'none'])
+    a.add_argument('lives', nargs='*', default=['flame', 'frost', 'grave', 'none'])
     a.add_argument('--seed', type=int, default=1)
     a.add_argument('--three')
     a.add_argument('--react', type=float, default=.35, help='seconds before a warning is noticed')
