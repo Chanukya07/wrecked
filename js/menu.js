@@ -2,7 +2,16 @@
 /* ---------- pause, settings and controller ----------
    Settings belong to this browser, not to a life: starting over keeps them. */
 const SET_KEY = 'wrecked-settings-1',
-  SET_DEFAULT = { fx: 80, music: 80, look: 100, invert: false, shake: !calm, quality: 'auto', muted: false };
+  SET_DEFAULT = {
+    fx: 80,
+    music: 80,
+    look: 100,
+    mouse: true,
+    invert: false,
+    shake: !calm,
+    quality: 'auto',
+    muted: false,
+  };
 const set = (() => {
   let s = {};
   try {
@@ -49,9 +58,10 @@ const MENU_KEYS = [
     ['Z', 'Swap jobs'],
     ['F', 'Interact'],
     ['C K I B', 'Status, powers, gear, book'],
-    ['Drag, wheel', 'Look, zoom'],
+    ['Mouse, wheel', 'Look, zoom'],
+    ['Esc', 'Free the pointer and pause'],
     ['M', 'Sound on or off'],
-    ['P or Esc', 'Pause'],
+    ['P', 'Pause'],
   ],
   MENU_PAD = [
     ['Left stick', 'Move'],
@@ -87,6 +97,7 @@ const menuDraw = () => {
     slide('music', 'Music', 0, 100) +
     tick('muted', 'Mute everything') +
     slide('look', 'Look speed', 30, 250) +
+    (touch && !pad ? '' : tick('mouse', 'Mouse look (click to hold the pointer)')) +
     tick('invert', 'Flip up and down') +
     tick('shake', 'Camera shake') +
     `<label class="line check"><span>Hard mode</span><input id="set-hard" type="checkbox" ${S.hard ? 'checked' : ''}></label>` +

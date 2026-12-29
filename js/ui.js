@@ -6,6 +6,7 @@ const close = () => {
   frozen = false;
   document.body.classList.remove('windowed');
   canvas.focus();
+  grab();
 };
 const open = (id) => {
   if (modal) $(modal).hidden = true;
@@ -15,6 +16,7 @@ const open = (id) => {
   $(id).scrollTop = 0;
   for (const k in keys) keys[k] = false;
   stick.x = stick.y = 0;
+  loose();
 };
 const btn = (t, f, c = '') => {
   const b = document.createElement('button');

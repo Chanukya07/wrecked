@@ -332,6 +332,7 @@ let drag = null;
 canvas.onpointerdown = (e) => {
   canvas.focus();
   if (!run || modal) return;
+  if (e.pointerType == 'mouse') grab();
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 0, t: e.pointerType, b: e.button, at: e.timeStamp };
   try {
     canvas.setPointerCapture(e.pointerId);
@@ -369,6 +370,29 @@ canvas.onpointerup = canvas.onpointercancel = (e) => {
   }
 };
 canvas.oncontextmenu = (e) => e.preventDefault();
+/* Mouse look: a click holds the pointer, moving it turns the camera, Esc lets go and pauses. */
+const held = () => document.pointerLockElement === canvas;
+const grab = () => {
+  if (!set.mouse || !run || modal || held() || document.body.classList.contains('touch') || !canvas.requestPointerLock)
+    return;
+  try {
+    const p = canvas.requestPointerLock();
+    if (p && p.catch) p.catch(() => {});
+  } catch (_) {}
+};
+const loose = () => {
+  if (held()) document.exitPointerLock();
+};
+document.addEventListener('pointerlockchange', () => {
+  if (!held() && run && !modal && !P.dead) menu(); /* Esc is eaten while the pointer is held, so lost grip pauses */
+});
+document.addEventListener('mousemove', (e) => {
+  if (!held() || modal || abs(e.movementX) > 500 || abs(e.movementY) > 500) return;
+  const q = set.look / 100;
+  camA -= e.movementX * 0.0035 * q;
+  camP = clamp(camP + e.movementY * 0.0025 * q * (set.invert ? -1 : 1), 0.08, 1.1);
+  lastLook = clock;
+});
 addEventListener(
   'wheel',
   (e) => {
