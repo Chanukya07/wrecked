@@ -1,8 +1,17 @@
 # Wrecked
 
+![Title screen: a wrecked ship at dawn](docs/title.jpg)
+
 A single-player 3D action RPG that runs in the browser.
 
 A storm wrecks your ship and leaves you on an island full of magic. Lift the sword, choose a power or skip it for later, and level up through the System. At level 10 a dying survivor hands you his book, and the gate opens to fifty cursed floors. The Drowned King waits on the last one, and behind him is the ship home.
+
+| | |
+| --- | --- |
+| ![Five banners, one for each power](docs/powers.jpg) | ![The hero on the jungle path](docs/island.jpg) |
+| ![A wall of fire on an ember floor](docs/floor.jpg) | ![The Drowned King on floor 50](docs/king.jpg) |
+
+Everything you see and hear is made in code: no image, model or sound files. It uses Three.js and plain JavaScript.
 
 ## Run it
 
@@ -56,4 +65,6 @@ Flame, Frost, Storm, Shadow and Nature each have five skills and one gift that i
 
 ## Test
 
-`tests/playthrough.py` plays the whole game with a bot. The note at the top says how to run it. Use `--checks` for the short tests only.
+`tests/playthrough.py` plays the whole game with a bot. The note at the top says how to run it. Use `--checks` for the short tests only. GitHub runs it on every push.
+
+The code is formatted with Prettier, using the settings in `.prettierrc`.
