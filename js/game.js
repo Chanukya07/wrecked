@@ -31,8 +31,9 @@ const project=(x,y,z)=>{v3.set(x,y,z).project(cam);return[(v3.x+1)/2*innerWidth,
 const mark=t=>{const m=$('mark');m.hidden=!t||!!modal;if(!t)return;const d=near(P,t.x,t.z);if(d<4){m.hidden=true;return}let[x,y,f]=project(t.x,ground(t.x,t.z)+3.4,t.z);if(!f){x=innerWidth-x;y=innerHeight}m.style.transform=`translate(${clamp(x,30,innerWidth-30)}px,${clamp(y,130,innerHeight-150)}px)`;$('md').textContent=round(d)+' m'};
 
 /* ---------- input ---------- */
-const press=c=>{if(!run)return;if(modal){if(c=='Escape'&&(modal=='sys'||modal=='book'))close();else if(modal=='cat'){const n='12345'.indexOf(c.replace('Digit',''));if(c.startsWith('Digit')&&n>=0&&catList()[n])choose(catList()[n]);if(c=='KeyK'&&catMode=='view')close();if(c=='Escape')$('skip').click()}else if(modal=='sys'&&c=='KeyC')close();return}
+const press=c=>{if(!run)return;if(c=='KeyM')return setMute();if(modal){if((c=='Escape'&&(modal=='sys'||modal=='book'))||(modal=='menu'&&(c=='Escape'||c=='KeyP')))close();else if(modal=='cat'){const n='12345'.indexOf(c.replace('Digit',''));if(c.startsWith('Digit')&&n>=0&&catList()[n])choose(catList()[n]);if(c=='KeyK'&&catMode=='view')close();if(c=='Escape')$('skip').click()}else if(modal=='sys'&&c=='KeyC')close();return}
  if(P.dead)return;
+ if(c=='Escape'||c=='KeyP')return menu();
  ({KeyJ:strike,Space:dodge,KeyV:jump,KeyQ:wave,KeyE:castE,KeyR:castR,KeyT:()=>castSkill('k1'),KeyG:()=>castSkill('k2'),KeyX:()=>castSkill('k3'),KeyZ:swapJob,KeyF:()=>use&&use[1](),KeyC:()=>status(),KeyK:()=>catalog(),KeyB:()=>S.book&&readBook()})[c]?.()};
 const letGo=()=>{for(const k in keys)keys[k]=false;P.buf=null;drag=null;holdId=null;sid=null;stick.x=stick.y=0;$('stick').firstElementChild.style.transform=''};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(run&&!modal&&/^(Space|Arrow)/.test(e.code))e.preventDefault();
@@ -44,13 +45,13 @@ addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>
 for(const k of['pointerup','pointercancel'])addEventListener(k,e=>{if(e.pointerId===holdId){holdId=null;keys.KeyJ=false}});
 let drag=null;
 canvas.onpointerdown=e=>{canvas.focus();if(!run||modal)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0,t:e.pointerType,b:e.button,at:e.timeStamp};try{canvas.setPointerCapture(e.pointerId)}catch(_){}};
-canvas.onpointermove=e=>{if(!drag||drag.id!=e.pointerId)return;if(modal){drag=null;return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.m>6){camA-=dx*.006;camP=clamp(camP+dy*.004,.08,1.1);lastLook=clock}};
+canvas.onpointermove=e=>{if(!drag||drag.id!=e.pointerId)return;if(modal){drag=null;return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=abs(dx)+abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(drag.m>6){const q=set.look/100;camA-=dx*.006*q;camP=clamp(camP+dy*.004*q*(set.invert?-1:1),.08,1.1);lastLook=clock}};
 canvas.onpointerup=canvas.onpointercancel=e=>{if(drag&&drag.id==e.pointerId){if((drag.m<=6||(drag.m<45&&e.timeStamp-drag.at<170))&&drag.t!='touch'&&drag.b==0&&!modal&&e.type=='pointerup')strike();drag=null}};
 canvas.oncontextmenu=e=>e.preventDefault();addEventListener('wheel',e=>{if(!modal&&run)camD=clamp(camD+e.deltaY*.006,4.5,14)},{passive:true});
 let lastLook=-9,sid=null;const sk=$('stick'),mv=e=>{const r=sk.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.max(1,hypot(x,y));stick.x=x/l;stick.y=y/l;sk.firstElementChild.style.transform=`translate(${stick.x*36}px,${stick.y*36}px)`};
 sk.onpointerdown=e=>{sid=e.pointerId;sk.setPointerCapture(sid);mv(e)};sk.onpointermove=e=>e.pointerId==sid&&mv(e);sk.onpointerup=sk.onpointercancel=()=>{sid=null;stick.x=stick.y=0;sk.firstElementChild.style.transform=''};
 $('use').onclick=()=>use&&!modal&&!P.dead&&use[1]();$('bS').onclick=()=>modal||P.dead||status();$('bK').onclick=()=>modal||P.dead||catalog();$('bB').onclick=()=>modal||P.dead||readBook();
-$('bM').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.35;$('bM').textContent=muted?'Sound off':'Sound on';canvas.focus()};
+$('bM').onclick=()=>modal||menu();
 for(const b of document.querySelectorAll('#side button'))b.tabIndex=-1;
 
 /* ---------- simulation ----------
@@ -70,7 +71,7 @@ const sim=dt=>{S.time+=dt;clock+=dt;foeT-=dt;for(const k of['cd','ct','sw','rcd'
  if(P.rise>0)P.rise-=dt;
  if(keys.KeyJ&&S.sword&&P.cd<=0&&P.roll<=0&&!P.buf)strike(); /* holding the key keeps swinging */
  wantStep(dt);
- if(keys.ArrowLeft)camA+=dt*2;if(keys.ArrowRight)camA-=dt*2;
+ if(keys.ArrowLeft)camA+=dt*2*set.look/100;if(keys.ArrowRight)camA-=dt*2*set.look/100;
  physPlayer(dt);
  if(portal)S.best=Math.max(S.best||1,Math.min(50,S.floor+1));
  if(!P.dead){S.mp=Math.min(maxMp(),S.mp+dt*(3+S.mag*.12)*(curse()=='Hunger'?.5:1));if(!mobs.some(e=>e.st!='idle'))S.hp=Math.min(maxHp(),S.hp+dt*maxHp()*.03*(curse()=='Withering'?.5:1))}
@@ -116,12 +117,12 @@ const view=dt=>{if(!run){const a=perf*.03;const cx=WRECK.x+21+sin(a)*3,cz=WRECK.
  camX=lerp(camX,c.x,e);camZ=lerp(camZ,c.z,e);camY=lerp(camY,c.y,e);
  /* whatever the smoothing did, never inside the ground, a trunk or the rim */
  c.x=camX;c.y=camY;c.z=camZ;if(inTower){const l=hypot(c.x,c.z);if(l>CAM_RIM+.3){c.x*=(CAM_RIM+.3)/l;c.z*=(CAM_RIM+.3)/l}c.y=Math.max(c.y,.6)}else{camAside(c,.3);c.y=Math.max(c.y,ground(c.x,c.z)+.4)}
- camX=c.x;camY=c.y;camZ=c.z;shake=Math.max(0,shake-dt);cam.position.set(camX+rnd(-1,1)*shake*.5,camY+rnd(-1,1)*shake*.5,camZ);
+ camX=c.x;camY=c.y;camZ=c.z;shake=set.shake?Math.max(0,shake-dt):0;cam.position.set(camX+rnd(-1,1)*shake*.5,camY+rnd(-1,1)*shake*.5,camZ);
  /* with his back to the rim the camera stands close above him, so look past him to the fight */
  look.set(P.x-sx*camRim*3.6,P.y+(inTower&&S.floor==50?2.6:1.5)-camRim*.3,P.z-sz*camRim*3.6);cam.lookAt(look)};
 const camSnap=()=>{camX=P.x+sin(camA)*7;camZ=P.z+cos(camA)*7;camY=P.y+4;camBoom=1;camHid=0};
 
-const frame=now=>{requestAnimationFrame(frame);const dt=clamp((now-(frame.t||now))/1000,0,.1);frame.t=now;tick(dt)};
+const frame=now=>{requestAnimationFrame(frame);const dt=clamp((now-(frame.t||now))/1000,0,.1);frame.t=now;padStep(dt);tick(dt)};
 /* banked: real time not yet spent. owed: fight time not yet simulated (they differ during a hit-stop) */
 let banked=0,owed=0;
 const advance=dt=>{banked=Math.min(banked+dt,STEP*MOST_STEPS);while(banked>=STEP-1e-9){banked-=STEP;owed+=fxTime(STEP);if(owed<STEP-1e-9)continue;owed-=STEP;mixMark();sim(STEP);if(modal){banked=owed=0;return}}};

@@ -114,6 +114,14 @@ CHECKS = r"""
  clean({sword:true,sys:true,lvl:10});run(2.5);ok('hidden jobs offered',modal=='cat'&&catMode=='hidden'&&catList().length==3);$('skip').click();run(3);ok('offered once',!modal);catalog();choose('time',false);$('take').click();ok('hidden job',S.job=='time'&&S.rank==2.2);run(2.5);ok('then a second',catMode=='second'&&modal=='cat');choose('nature',false);$('take').click();ok('legendary second',S.rank2==1.7);
  P.inv=0;S.hp=5;hurt(9999);ok('time takes it back',!P.dead&&S.hp>50);P.inv=0;S.hp=5;hurt(9999);ok('only once a minute',P.dead);run(2);btn();
  {const m=mend(JSON.parse(JSON.stringify(S)));ok('two jobs saved',m.job=='time'&&m.job2=='nature'&&m.rank==2.2&&m.rank2==1.7);ok('old save',mend({lvl:12,sword:true,sys:true,job:'frost',rankName:'Rare'}).job2===null)}
+ /* pause and settings: time stands still, choices are kept, bad ones are mended */
+ clean({sword:true,sys:true});press('KeyP');ok('paused',modal=='menu');const t0=S.time;run(1);ok('nothing moves',S.time==t0);{const r=$('set-look');r.value=200;r.oninput();r.onchange();$('set-shake').click();$('set-quality-fast').click()}ok('settings kept',set.look==200&&JSON.parse(localStorage.getItem(SET_KEY)).look==200&&qLevel==Q_STEPS.length-1&&!qGov.on);press('Escape');ok('resumed',!modal);run(.2);ok('time runs',S.time>t0);Object.assign(set,SET_DEFAULT);setSave();
+ /* a controller: walk, strike, jump, skills, pause, and moving through a window */
+ {const g={connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))},real=navigator.getGamepads;Object.defineProperty(navigator,'getGamepads',{value:()=>[g],configurable:true});
+  const tap=i=>{g.buttons[i]={pressed:true,value:1};padStep(.016);tick(.016,false);g.buttons[i]={pressed:false,value:0};padStep(.016);tick(.016,false)},x=P.x,z=P.z;
+  g.axes[1]=-1;for(let i=0;i<40;i++){padStep(.016);tick(.016,false)}ok('pad walks',hypot(P.x-x,P.z-z)>1.5);g.axes[1]=0;padStep(.016);ok('pad stops',stick.y===0);const c=camA;g.axes[2]=1;padStep(.1);g.axes[2]=0;ok('pad looks',camA<c);
+  tap(2);ok('pad strikes',P.sw>0||P.cd>0);ok('strike let go',!keys.KeyJ);run(1);tap(1);ok('pad dodges',P.roll>0);run(1);tap(9);ok('pad pauses',modal=='menu');const f=document.activeElement;tap(13);ok('pad moves on',document.activeElement!==f&&$('menu').contains(document.activeElement));tap(1);ok('pad back',!modal);tap(8);ok('pad status',modal=='sys');tap(1);ok('pad closes',!modal);
+  Object.defineProperty(navigator,'getGamepads',{value:real,configurable:true});padStep(.016)}
  /* the level 10 survivor */
  clean({sword:true,sys:true,lvl:10});place({x:DYER.x-1,z:DYER.z+2});const u=findUse();ok('survivor',u&&u[0].startsWith('Kneel'));if(u)u[1]();for(let i=0;i<20&&modal;i++)(document.querySelector('#'+modal+' .next')||document.querySelector('#'+modal+' .row button:last-child')).click();ok('book',S.book&&!modal);
  place({x:0,z:GATE.z+5});ok('gate',findUse()&&findUse()[0].startsWith('Enter'));

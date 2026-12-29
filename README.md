@@ -25,8 +25,10 @@ Then go to http://localhost:8000. Three.js and the fonts load from a CDN, so you
 | F | Interact |
 | C, K, B | Status, powers, book |
 | Drag, mouse wheel | Look around, zoom |
+| P or Esc | Pause and settings |
+| M | Sound on or off |
 
-Phones get an on-screen stick and buttons. Progress saves in your browser.
+Phones get an on-screen stick and buttons, and a standard controller works too. Progress saves in your browser.
 
 ## Jobs
 
@@ -41,7 +43,7 @@ Flame, Frost, Storm, Shadow and Nature each have five skills and one gift that i
 | `js/ships.js`, `js/sword.js`, `js/gate.js`, `js/tower.js` | Ships, sword and shrine, gate, fifty floors |
 | `js/people.js`, `js/monsters.js`, `js/bosses.js`, `js/mobai.js` | Hero, monsters, bosses, monster behaviour |
 | `js/combat.js`, `js/skills.js`, `js/fx.js` | Movement, physics, fighting, skills and jobs, effects |
-| `js/ui.js`, `js/audio.js`, `js/game.js` | Windows, generated sound and music, main loop |
+| `js/ui.js`, `js/menu.js`, `js/audio.js`, `js/game.js` | Windows, pause and settings, generated sound and music, main loop |
 
 ## Test
 

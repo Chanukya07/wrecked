@@ -122,7 +122,7 @@ const uiMark=()=>{const m=$('mark'),t=goalNow()[1];if(m.hidden||!t)return;if(use
  const Y=clamp(y,top,Math.max(top,uiSafe.b)),out=abs(X-x)>1||abs(Y-y)>1;m.classList.toggle('edge',out);if(out)m.style.setProperty('--r',atan2(y-Y,x-X)+'rad');
  const half=$('md').textContent.length*4+12;m.style.transform=`translate(${clamp(X,half,innerWidth-half)}px,${Y}px)`};
 const uiLoop=()=>{requestAnimationFrame(uiLoop);if(!run||modal)return;
- $('hud').classList.toggle('unarmed',!S.sword);$('bM').classList.toggle('mute',muted);uiText($('badge'),S.pts&&S.sys?String(S.pts):'');
+ $('hud').classList.toggle('unarmed',!S.sword);uiText($('badge'),S.pts&&S.sys?String(S.pts):'');
  uiText($('hpNum'),`${Math.ceil(S.hp)} / ${maxHp()}`);uiText($('mpNum'),`${floor(S.mp)} / ${maxMp()}`);$('hpGhost').style.width=$('hp').style.width;
  const w=mobs.find(e=>e.boss),f=w||(foeT>0?foe:null);
  if(f){$('foe').hidden=false;$('foe').classList.toggle('boss',!!w);const k=clamp(f.hp/f.max,0,1)*100+'%',fresh=uiLoop.f!=f,g=$('fhGhost');if(fresh)g.style.transition='none';$('fn').textContent=w?f.n:`${f.n}, level ${f.lvl}`;$('fh').style.width=g.style.width=k;if(fresh){void g.offsetWidth;g.style.transition=''}}

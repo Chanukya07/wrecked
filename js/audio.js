@@ -61,17 +61,23 @@ const audioBuild=ctx=>{
  const len=floor(rate*1.5),ir=ac.createBuffer(2,len,rate);
  for(let c=0;c<2;c++){const b=ir.getChannelData(c);let y=0;for(let i=0;i<len;i++){const k=i/len;y+=((random()*2-1)-y)*lerp(.55,.08,k);b[i]=y*(1-k)**3.2*Math.min(1,i/(rate*.006))}}
  const verb=ac.createConvolver();verb.buffer=ir;verb.connect(audioGain(.9,master));
- r.fx=audioGain(AUDIO_LEVEL.fx,master);r.fxSend=audioGain(.14,verb);r.fx.connect(r.fxSend);
- r.music=audioGain(AUDIO_LEVEL.music,master);r.music.connect(audioGain(.3,verb));r.tone=audioBiquad('lowpass',14000,.5,r.music);
+ /* the player's volume sits after each group, so it reaches the reverb too */
+ r.volFx=audioGain(audioVol.fx,master);r.fxSend=audioGain(.14,verb);r.volFx.connect(r.fxSend);r.volMusic=audioGain(audioVol.music,master);r.volMusic.connect(audioGain(.3,verb));r.volAir=audioGain(audioVol.fx,master);
+ r.fx=audioGain(AUDIO_LEVEL.fx,r.volFx);
+ r.music=audioGain(AUDIO_LEVEL.music,r.volMusic);r.tone=audioBiquad('lowpass',14000,.5,r.music);
  /* sea: a rumble and a hiss that swell together. wind: a wandering whistle */
  const loop=(buffer,to)=>{const s=ac.createBufferSource();s.buffer=buffer;s.loop=true;s.connect(to);s.start()};
  const lfo=(hz,depth,param)=>{const o=ac.createOscillator();o.frequency.value=hz;o.connect(audioGain(depth)).connect(param);o.start()};
- r.seaG=audioGain(0);if(ac.createStereoPanner){r.seaPan=ac.createStereoPanner();r.seaG.connect(r.seaPan).connect(master)}else r.seaG.connect(master);
+ r.seaG=audioGain(0);if(ac.createStereoPanner){r.seaPan=ac.createStereoPanner();r.seaG.connect(r.seaPan).connect(r.volAir)}else r.seaG.connect(r.volAir);
  const body=audioGain(.55,r.seaG),foam=audioGain(.05,r.seaG);
  loop(brown,audioBiquad('lowpass',620,.4,body));loop(r.noise,audioBiquad('highpass',1500,.4,audioBiquad('lowpass',5200,.4,foam)));
  lfo(.083,.3,body.gain);lfo(.131,.12,body.gain);lfo(.083,.032,foam.gain);lfo(.131,.012,foam.gain);
- r.windG=audioGain(0,master);r.windG.connect(audioGain(.25,verb));const whistle=audioBiquad('bandpass',420,3.5,r.windG);
+ r.windG=audioGain(0,r.volAir);const whistle=audioBiquad('bandpass',420,3.5,r.windG);
  loop(brown,whistle);lfo(.071,170,whistle.frequency);lfo(.19,60,whistle.frequency)};
+
+/* volumes from the settings: 1 is the level the game was mixed at */
+const audioVol={fx:1,music:1};
+const audioVolume=(fx,music)=>{audioVol.fx=fx;audioVol.music=music;const r=audioRig;if(!r||!r.volFx)return;audioGlide(r.volFx.gain,fx,.05);audioGlide(r.volAir.gain,fx,.05);audioGlide(r.volMusic.gain,music,.05)};
 
 /* Starts the sound. Call it from a click; later calls only wake a sleeping context. */
 const sound=()=>{
