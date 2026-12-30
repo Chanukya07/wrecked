@@ -53,7 +53,34 @@ const shots = [],
   timers = [];
 const later = (t, f) => timers.push({ t, f });
 /* the nearest target wins, but where he is heading counts: something behind him has to be much closer */
+let lock = null;
+/* Lock on: the chosen foe is aimed at before anything else, until it dies or runs far off. */
+const lockOn = () => {
+  if (lock) return void (lock = null);
+  const sx = -sin(camA),
+    sz = -cos(camA);
+  let b = null,
+    bs = 1e9;
+  for (const e of mobs) {
+    const dx = e.x - P.x,
+      dz = e.z - P.z,
+      l = hypot(dx, dz) || 1,
+      s = l - e.r + (1 - (dx * sx + dz * sz) / l) * 9;
+    if (l - e.r < 24 && s < bs) {
+      bs = s;
+      b = e;
+    }
+  }
+  lock = b;
+  if (b) {
+    foe = b;
+    foeT = 2;
+    beep(660, 880, 0.07, 'triangle', 0.1);
+  }
+};
 const aim = (range) => {
+  if (lock && (!mobs.includes(lock) || hypot(lock.x - P.x, lock.z - P.z) > 30 || P.dead)) lock = null;
+  if (lock && hypot(lock.x - P.x, lock.z - P.z) - lock.r <= range + 1.5) return lock;
   const w = P.dead ? null : wish(),
     a = w ?? P.a,
     sx = sin(a),

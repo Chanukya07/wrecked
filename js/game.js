@@ -284,6 +284,7 @@ const press = (c) => {
     KeyK: () => catalog(),
     KeyB: () => S.book && readBook(),
     KeyI: () => gear(),
+    Tab: lockOn,
   })[c]?.();
 };
 const letGo = () => {
@@ -297,7 +298,7 @@ const letGo = () => {
 };
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (run && !modal && /^(Space|Arrow)/.test(e.code)) e.preventDefault();
+  if (run && !modal && /^(Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
   if (e.repeat) {
     if (run && !modal) keys[e.code] = true;
     return;
@@ -333,6 +334,10 @@ canvas.onpointerdown = (e) => {
   canvas.focus();
   if (!run || modal) return;
   if (e.pointerType == 'mouse') grab();
+  if (e.button == 1) {
+    e.preventDefault();
+    return lockOn();
+  }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, m: 0, t: e.pointerType, b: e.button, at: e.timeStamp };
   try {
     canvas.setPointerCapture(e.pointerId);
@@ -502,6 +507,7 @@ const sim = (dt) => {
   S.time += dt;
   clock += dt;
   foeT -= dt;
+  if (lock) foeT = Math.max(foeT, 0.5);
   for (const k of ['cd', 'ct', 'sw', 'rcd', 'inv', 'q']) P[k] -= dt;
   skillStep(dt);
   lootStep(dt);

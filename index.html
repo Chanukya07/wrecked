@@ -97,6 +97,9 @@ body.windowed #hud{visibility:hidden}
 #use{position:absolute;left:50%;top:61%;translate:-50%;white-space:nowrap;font-size:18px;min-height:48px;filter:drop-shadow(0 2px 5px #02171d99)}
 #use:active{translate:-50% 1px}
 /* objective: a buoy light, or an arrow at the edge when it is out of view */
+#lock{position:absolute;left:0;top:0;width:0;height:0}
+#lock::before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border:3px solid var(--sand);border-radius:50%;box-shadow:0 0 0 2px #062a33,inset 0 0 0 2px #062a33;animation:spin 3s linear infinite;border-style:dashed}
+@keyframes spin{to{rotate:360deg}}
 #mark{position:absolute;left:0;top:0;width:0;height:0}
 #mark::before{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;rotate:45deg;background:var(--sand);border:4px solid #062a33;outline:2px solid var(--sand)}
 #mark.edge::before{left:-13px;top:-13px;width:26px;height:26px;rotate:var(--r);border:0;outline:0;background:var(--sand);clip-path:polygon(100% 50%,10% 0,34% 50%,10% 100%)}
@@ -172,6 +175,7 @@ body:not(.touch) #stick,body:not(.touch) .t{display:none}
 <div id="hud" hidden>
   <div id="red"></div>
   <div id="nums"></div>
+  <div id="lock" hidden></div>
   <div id="mark" hidden><span id="md"></span></div>
   <div id="me"><div class="who"><b id="lv">Level 1</b> <span id="jobn">No job</span></div>
     <div class="blade"><div class="grip"></div><div class="guard"></div><div class="steel">

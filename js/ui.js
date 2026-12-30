@@ -600,6 +600,13 @@ const uiMark = () => {
   const half = $('md').textContent.length * 4 + 12;
   m.style.transform = `translate(${clamp(X, half, innerWidth - half)}px,${Y}px)`;
 };
+const uiLock = () => {
+  const r = $('lock');
+  if (!lock || !mobs.includes(lock)) return void (r.hidden = true);
+  const [x, y, front] = project(lock.x, lock.g.position.y + fxTall(lock) * 0.5, lock.z);
+  r.hidden = !front;
+  r.style.transform = `translate(${x}px,${y}px)`;
+};
 const uiLoop = () => {
   requestAnimationFrame(uiLoop);
   if (!run || modal) return;
@@ -641,6 +648,7 @@ const uiLoop = () => {
     uiMeasure();
   }
   uiMark();
+  uiLock();
 };
 /* started after game.js, so it always runs after the frame that wrote the HUD */
 addEventListener('load', () => requestAnimationFrame(uiLoop));
